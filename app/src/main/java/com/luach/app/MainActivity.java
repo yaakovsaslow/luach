@@ -1,0 +1,30 @@
+package com.luach.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+public class MainActivity extends Activity {
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        Ringer.channel(this);
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        WebView web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "LuachNative");
+        web.setFitsSystemWindows(true);
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /** The calendar page calls this with every reminder for the coming year. */
+    public class Bridge {
+        @JavascriptInterface public void schedule(String json) { Ringer.replaceAll(getApplicationContext(), json); }
+    }
+}

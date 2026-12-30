@@ -1,0 +1,5 @@
+build/
+.gradle/
+tools/
+gradle.zip
+*.apk

@@ -1,0 +1,9 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.luach.app"
+    compileSdk 35
+    defaultConfig { applicationId "com.luach.app"; minSdk 26; targetSdk 34; versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int); versionName "1.0" }
+    // One fixed key, so that a newer build installs over an older one and keeps the planner.
+    signingConfigs { debug { storeFile file("luach.keystore"); storePassword "luachapp"; keyAlias "luach"; keyPassword "luachapp" } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
