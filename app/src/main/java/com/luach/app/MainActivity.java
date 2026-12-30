@@ -26,5 +26,10 @@ public class MainActivity extends Activity {
     /** The calendar page calls this with every reminder for the coming year. */
     public class Bridge {
         @JavascriptInterface public void schedule(String json) { Ringer.replaceAll(getApplicationContext(), json); }
+
+        /** A second copy of the planner and settings, kept outside the web view. */
+        @JavascriptInterface public void save(String json) { Ringer.prefs(getApplicationContext()).edit().putString("store", json).apply(); }
+
+        @JavascriptInterface public String load() { return Ringer.prefs(getApplicationContext()).getString("store", ""); }
     }
 }

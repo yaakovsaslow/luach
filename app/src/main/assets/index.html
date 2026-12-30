@@ -62,8 +62,9 @@ main{padding-block:14px 24px}
 .c.now .n b{background:var(--wine);color:#fff;border-radius:7px;padding:0 5px}
 .c.sel{box-shadow:inset 0 0 0 2px var(--red)}
 .c em{font-style:normal;font-size:12.5px;line-height:1.1;color:var(--red);overflow-wrap:break-word}
-.c em.p{color:inherit}.c small{font-size:12px;margin-top:auto;direction:ltr;text-align:start}.c .d{height:6px;width:6px;border-radius:50%;background:#e0527c;flex:none}
-@media(min-width:600px){.c em{font-size:15px}.c{padding:6px 8px}.c .n b{font-size:22px}}
+.c em.p{color:inherit}.cn{width:9px;height:15px;flex:none;vertical-align:-2px;margin-inline-end:2px}.c small{font-size:13.5px;font-weight:500;white-space:nowrap;margin-top:auto;direction:ltr;text-align:start}.c .d{height:6px;width:6px;border-radius:50%;background:#e0527c;flex:none}
+@media(max-width:599px){.grid{margin-inline:-16px}.c{min-height:104px;padding:4px 4px}.c em{font-size:14.5px;line-height:1.08}.c .n b{font-size:20px}.c .n span{font-size:14px}}
+@media(min-width:600px){.c em{font-size:16px}.c{padding:6px 8px}.c .n b{font-size:22px}}
 .dayh{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.dayh .he{font-size:26px;line-height:1.1}
 .hol{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 12px;border-radius:10px;background:var(--wash);margin-top:6px}.hol .he{font-size:20px;color:var(--red)}
 .hol span:first-child{font-size:14px}
@@ -76,11 +77,12 @@ main{padding-block:14px 24px}
 .wk .he.h{font-size:19px;color:var(--red);line-height:1.2}
 .it{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.it>div{flex:1}.it.done b{text-decoration:line-through;opacity:.6}.it b{font-weight:500;overflow-wrap:anywhere}
 .au{background:var(--wash);border-radius:12px;padding:10px 14px 14px;margin-top:12px}.au b{font-size:18px}
+.loc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-bottom:12px;text-align:start}.loc .soft{flex:none;color:var(--red)}
 .zip{display:flex;gap:8px}.zip input{flex:1}
 .sec{margin-top:24px}.sec>.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 .two2{display:grid;gap:0 32px}@media(min-width:760px){.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{display:grid;grid-template-columns:78px minmax(0,1fr);border-top:1px solid var(--line);min-height:52px;cursor:pointer}
-.slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot:hover{background:var(--wash)}
+.slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot.nowh{background:var(--shab)}.slot.nowh>button{color:var(--ink);font-weight:600}.slot:hover{background:var(--wash)}
 .slot .it{background:var(--wash);border:0;border-radius:10px;padding:6px 10px;margin:4px 0}.slot .tg{display:inline-block;background:var(--gold);color:#2a0f18;border-radius:8px;padding:3px 10px;margin:6px 0;font-size:14px}
 @media(min-width:900px){.cal.two .c{min-height:124px}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
@@ -298,14 +300,15 @@ const DEF={...c0,cl:18,hav:'deg',mode:'en',zl:'en',view:'month',h24:false,quiet:
 /* older saves kept the first reminder as rule r1: turn it into the Erev Shabbos and Erev Yom Tov settings */
 const norm=o=>{const s={...DEF,...o},a=(s.rules||[]).find(x=>x.id==='r1');if(a){const v=on=>({on:a.on&&on,amt:a.amt,unit:a.unit});if(!o.es)s.es=v(a.kind!=='yomtov');if(!o.ey)s.ey=v(a.kind!=='shabbos');s.rules=s.rules.filter(x=>x.id!=='r1')}return s};
 const KEY='luach-v1';let store={S:{},items:[],dirty:[],del:[],seen:0};
-try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+const nat=self.LuachNative; /* present only in the phone app, which keeps its own second copy */
+try{Object.assign(store,JSON.parse((nat?.load&&nat.load())||localStorage.getItem(KEY)||'{}'))}catch{}
 let S=norm(store.S),items=store.items,col=null;
-const local=()=>{store.S=S;store.items=items;try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}};
+const local=()=>{store.S=S;store.items=items;const j=JSON.stringify(store);try{localStorage.setItem(KEY,j)}catch{}try{nat?.save?.(j)}catch{}};
 /* one write at a time; anything that fails is kept as "dirty" and tried again */
 let q=Promise.resolve();
 const push=()=>{q=q.then(async()=>{if(!col)return;for(const id of [...new Set(store.dirty)]){const d=id==='settings'?S:items.find(x=>x.id===id);try{if(d)await col.doc(id).set(JSON.parse(JSON.stringify(d)));store.dirty=store.dirty.filter(x=>x!==id)}catch{return}}
  for(const id of [...store.del]){try{await col.doc(id).delete();store.del=store.del.filter(x=>x!==id)}catch{return}}local()})};
-const nat=self.LuachNative;let nt;
+let nt;
 const sync=()=>{if(!nat)return;clearTimeout(nt);nt=setTimeout(()=>{const now=Date.now();nat.schedule(JSON.stringify(alerts(now,now+365*DAY).filter(a=>!S.quiet||!resting(a.t)).slice(0,400).map(a=>({t:a.t,title:a.title,text:a.sub}))))},300)};
 const resting=t=>{const d=dayOf(t);for(let i=d-4;i<=d;i++){const b=block(i,S);if(b&&t>=b.t&&t<b.end)return true}return false};
 const saveS=()=>{store.dirty.push('settings');local();push();sync()};
@@ -355,13 +358,16 @@ function ics(){const now=Date.now(),e=s=>String(s).replace(/[\\;,]/g,'\\$&').rep
 function head(){const now=Date.now(),t=today(),z=zmanim(t,S),nite=z&&now>z.shkia;$('hd').textContent=(nite?'אור ל':'')+hstr(nite?t+1:t);$('gd').textContent=long(t);
  let s=t+mod(6-dow(t),7),p=parsha(s);const y=hol(s).find(x=>x.k==='yt'||x.k==='ch');$('par').textContent=p?'פרשת '+ph(p):y?y.s:'';
  let b=null;for(let n=t-3;n<t+9&&!b;n++){const x=block(n,S);if(x&&x.end>now)b=x}
- $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br>${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br>${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.end)}</b>`):`<span>Zmanim for ${esc(S.name)}</span>`}
+ /* candle lighting shows only on Erev Shabbos and Erev Yom Tov; the ending time shows once they begin */
+ if(b&&b.t>now&&b.n!==t)b=null;$('next').style.display=b?'':'none';
+ $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br>${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br>${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.end)}</b>`):''}
 const seg=(act,v,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([a,b])=>`<button data-act="${act}" data-v="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div>`;
 const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':'')+(n===today()?' now':'');
 function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');return x?tm(x[0]).replace(/ [AP]M/,''):''}
+const CN='<svg class="cn" viewBox="0 0 9 15" aria-hidden="true"><path d="M4.500 0q3.600 3.600 0 6.200q-3.600-2.600 0-6.200z" fill="#f08a00"/><path d="M2.200 7h4.600v8h-4.600z" fill="currentColor"/></svg>';
 function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',ho=hol(n).filter(x=>x.s!=='מברכים'),p=parsha(n),l=lit(n);
  const a=he?`<b class="he">${gl(h.d)}</b><span>${g[2]}</span>`:`<b>${g[2]}</b><span class="he">${gl(h.d)}</span>`;
- return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(ho.length?', '+ho.map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):''))}"><span class="n">${a}</span>${ho.slice(0,2).map(x=>`<em class="he" dir="rtl">${x.s}</em>`).join('')}${p?`<em class="he p" dir="rtl">${ph(p)}</em>`:''}<small>${l}${on_(n).length?` <i class="d" style="display:inline-block;padding:0"></i>`:''}</small></button>`}
+ return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(ho.length?', '+ho.map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:''))}"><span class="n">${a}</span>${ho.slice(0,2).map(x=>`<em class="he" dir="rtl">${x.s}</em>`).join('')}${p?`<em class="he p" dir="rtl">${ph(p)}</em>`:''}<small>${l?CN+l:''}${on_(n).length?` <i class="d" style="display:inline-block;padding:0"></i>`:''}</small></button>`}
 function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n),sp=special(n,S),its=on_(n);
  return`<section><div class="dayh"><div><h2>${long(n)}</h2>${full?'':`<span class="soft">${hen(n)}</span>`}</div>${H(hstr(n))}</div>
  ${hol(n).map(x=>`<div class="hol"><span>${esc(x.en)}</span>${H(x.he)}</div>`).join('')}
@@ -371,8 +377,8 @@ function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n)
  ${full?slots(n):`<div class="sec" style="margin-top:16px"><div class="top"><h3>Planner</h3><button class="go" data-act="add" data-v="${n}">Add</button></div>${its.length?its.map(i=>itRow(i,n)).join(''):'<p class="soft">Nothing planned for this day.</p>'}</div>
  <div class="act"><button data-act="zday" data-v="${n}">Zmanim</button><button data-act="open" data-v="${n}">Time slots</button><button data-act="shut">Close</button></div>`}</section>`}
 const hr=h=>S.h24?`${h}:00`:`${h%12||12} ${h<12?'AM':'PM'}`;
-function slots(n){const its=on_(n),sp=special(n,S).map(x=>({h:parts(x[0]).hour,x})),used=new Set([...its.filter(i=>i.time).map(i=>+i.time.slice(0,2)),...sp.map(x=>x.h)]);
- const row=(l,h,list,tg)=>`<div class="slot" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button><div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
+function slots(n){const nowH=n===today()?parts(Date.now()).hour:-1,its=on_(n),sp=special(n,S).map(x=>({h:parts(x[0]).hour,x})),used=new Set([...its.filter(i=>i.time).map(i=>+i.time.slice(0,2)),...sp.map(x=>x.h),nowH]);
+ const row=(l,h,list,tg)=>`<div class="slot${h&&+h.slice(0,2)===nowH?' nowh':''}" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button><div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
  let o=row('Any time','',its.filter(i=>!i.time),'');for(let h=0;h<24;h++)if(h>5||used.has(h))o+=row(hr(h),String(h).padStart(2,'0')+':00',its.filter(i=>i.time&&+i.time.slice(0,2)===h),sp.filter(x=>x.h===h).map(({x})=>`<span class="tg">${S.zl==='he'?H(x[2]):esc(x[1])} ${tm(x[0])}</span> `).join(''));
  return`<p class="soft" style="margin:16px 0 8px">Tap a time slot to plan something. <button data-act="zday" data-v="${n}" style="margin-inline-start:8px">This day's zmanim</button></p>${o}`}
 let sheet=null;
@@ -387,17 +393,18 @@ function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
  const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}</div>`;
  const other=(a,b)=>{if(he){const x=ymd(a),y=ymd(b);return x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}const x=heb(a),y=heb(b);return H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)};
  if(S.view==='month'){const a=he?h2n(h.y,h.m,1):dn(g[0],g[1],1),b=he?a+mlen(h.y,h.m)-1:dn(g[0],g[1]+1,1)-1;let c='';for(let n=a-dow(a);n<=b+6-dow(b);n++)c+=cell(n,n<a||n>b);
-  return bar+nav(`${he?H(`${mh(h.y,h.m)} ${gem(h.y)}`):gf(a,{month:'long',year:'numeric'})}<div class="soft">${other(a,b)}</div>`,'month')+`<div class="cal two"><div class="grid" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div><p class="soft">Tap a day to open its planner.</p></div>`}
+  return bar+nav(`${he?H(`${mh(h.y,h.m)} ${gem(h.y)}`):gf(a,{month:'long',year:'numeric'})}<div class="soft">${other(a,b)}</div>`,'month')+`<div class="cal two"><div class="grid" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div><p class="soft">Tap a day to open its planner. ${CN}shows candle lighting time.</p></div>`}
  if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
    c+=`<button class="wk${cls(n)}" ${he?'dir="rtl"':''} data-act="pick" data-v="${n}"><span class="k">${he?`<span class="he">${WH[dow(n)]}</span><b class="he">${gl(hh.d)}</b><span class="soft">${gf(n,{month:'short',day:'numeric'})}</span>`:`${gf(n,{weekday:'short'})}<b>${gg[2]}</b><span class="soft he">${gl(hh.d)} ${mh(hh.y,hh.m)}</span>`}</span><span>${hol(n).map(x=>H(x.he,'div','h')).join('')}${n===b&&p?H('פרשת '+ph(p),'div','h'):''}${sp.map(s=>`<div>${S.zl==='he'?H(s[2]):esc(s[1])} <b dir="ltr">${tm(s[0])}</b></div>`).join('')}${on_(n).map(i=>`<div dir="auto">${i.time?tm(wall(n,i.time))+' ':''}${esc(i.title)}</div>`).join('')}<span class="soft" dir="ltr">Sunrise ${tm(zmanim(n,S)?.netz)}, sunset ${tm(zmanim(n,S)?.shkia)}</span></span></button>`}
   return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p>'}
  return bar+nav(he?H(hstr(sel)):gf(sel,{month:'long',day:'numeric'}),'day')+dayBox(sel,true)}
-function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}<button data-act="tab" data-v="set">${esc(S.name)}</button></div>${zipBox('zipz')}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
+let loc=false;
+function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}</div><button class="loc" data-act="loc" aria-expanded="${loc}"><span>${esc(S.name)}</span><span class="soft">${loc?'Close':'Change location'}</span></button>${loc?`<div class="au" style="margin:0 0 12px">${zipBox('zipz')}<label class="f" style="margin:0"><span>Or a city</span><select id="cityz" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${!S.zip&&!CITY.some(c=>c.name===S.name)?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`:''}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
 const nextUp=k=>{if(!S[k].on)return'Off';const x=alerts(Date.now(),Date.now()+240*DAY).find(a=>a.rule?.id===k);return x?`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)} (${x.nm}, candles ${tm(x.st)})`:''};
-const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b></label>
+const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b><span class="soft">${every}</span></label>
  <div class="r2"><input id="${k}amt" data-au="${k}" data-f="amt" type="number" min="1" max="365" value="${v.amt}" aria-label="${name}: how long before"><select id="${k}unit" data-au="${k}" data-f="unit" aria-label="${name}: unit">${units(v.unit)}</select></div>
- <p style="margin-top:8px">before candle lighting, ${every}</p><label class="f" style="margin:10px 0 8px"><span>What should it remind you to do?</span><textarea id="${k}msg" data-au="${k}" data-f="msg" rows="2" maxlength="200" dir="auto" placeholder="${k==='es'?'Turn on the hot plate, set the timers':'Make eruv tavshilin, light a yahrzeit candle'}">${esc(v.msg||'')}</textarea></label><p class="soft" id="${k}nx">${esc(nextUp(k))}</p></div>`};
-function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','before every Yom Tov')}
+ <p style="margin-top:8px">before candle lighting</p><label class="f" style="margin:10px 0 8px"><span>What should it remind you to do?</span><textarea id="${k}msg" data-au="${k}" data-f="msg" rows="2" maxlength="200" dir="auto" placeholder="${k==='es'?'Turn on the hot plate, set the timers':'Make eruv tavshilin, light a yahrzeit candle'}">${esc(v.msg||'')}</textarea></label><p class="soft" id="${k}nx">${esc(nextUp(k))}</p></div>`};
+function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','every Yom Tov')}
  <div class="sec"><div class="top"><h3>Extra reminders</h3><button data-act="rule">Add</button></div>${S.rules.length?S.rules.map(r=>`<div class="it"><input type="checkbox" id="on${r.id}" data-act="ron" data-v="${r.id}" ${r.on?'checked':''} aria-label="Reminder on"><div><b>${esc(r.title||'Reminder')}</b><div class="soft">${lead(r)} every ${({both:'Shabbos and Yom Tov',shabbos:'Shabbos',yomtov:'Yom Tov'})[r.kind]}</div></div><button data-act="rule" data-v="${r.id}">Edit</button></div>`).join(''):'<p class="soft">For a second alert, such as 2 days before to order fish.</p>'}</div></div>
  <div><h2>Ringing on this phone</h2>${nat?'<p style="margin-top:8px">Reminders ring with your phone\'s notification sound, even when the app is closed. Open the app at least once a year to keep them going.</p>':`<p style="margin-top:8px">This web version rings only while it is open on your screen.</p>${canSave()?'<p style="margin-top:8px">To ring when it is closed, save the reminders once and open the file with the calendar app already on your phone. It covers every Erev Shabbos, Erev Yom Tov and planner reminder for a year.</p><button style="margin-top:12px;width:100%" data-act="ics">Save a year of reminders</button><p class="soft" style="margin-top:8px">Save again if you change the times, your planner or your city.</p>':''}`}</div></div>`}
 function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div class="two2"><section><h2>Your location</h2><p class="soft" style="margin:8px 0 4px">US zip code</p>${zipBox('zips')}<label class="f" style="margin-top:4px"><span>Or a city</span><select id="city" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="x" ${cust?'selected':''}>Somewhere else</option></select></label>
@@ -440,8 +447,8 @@ const loadZips=()=>table??=(nat?new Promise((ok,no)=>{const x=document.createEle
 async function useZip(id){const el=$(id),z=el.value.trim().slice(0,5),out=m=>{const p=$(id+'m');if(p)p.textContent=m};
  if(!/^\d{5}(-?\d{4})?$/.test(el.value.trim()))return out('Enter a 5-digit US zip code.');out('Looking it up…');
  let a;try{a=(await loadZips())(z)}catch{return out('The zip code list did not load. Check your internet connection and try again.')}
- const tz=a&&zipTz(z,a.st,a.county);if(!a||!tz||!(a.lat||a.lon))return out(`${z} was not found. Check the number, or pick a city in Settings.`);
- Object.assign(S,{name:`${a.city}, ${a.st} ${z}`,zip:z,lat:a.lat,lon:a.lon,tz});if(tab!=='zmanim')sel=today();saveS();document.activeElement?.blur();draw();
+ const tz=a&&zipTz(z,a.st,a.county);if(!a||!tz||!(a.lat||a.lon))return out(`${z} was not found. Check the number, or pick a city instead.`);
+ Object.assign(S,{name:`${a.city}, ${a.st} ${z}`,zip:z,lat:a.lat,lon:a.lon,tz});loc=false;if(tab!=='zmanim')sel=today();saveS();document.activeElement?.blur();draw();
  out(`Showing ${S.name}, ${new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}.`)}
 const zipBox=id=>`<form class="zip" data-zip="${id}"><input id="${id}" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="Zip code" aria-label="US zip code" value="${esc(S.zip||'')}"><button class="go">Use zip</button></form><p class="soft" id="${id}m" role="status" style="margin:6px 0 10px"></p>`;
 document.addEventListener('input',e=>{const u=e.target.dataset;if(u?.f==='msg'){S[u.au]={...S[u.au],msg:e.target.value.replace(/\s+/g,' ').trim()};clearTimeout(mt);mt=setTimeout(saveS,600)}});let mt;
@@ -462,7 +469,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  switch(b.dataset.act){
  case'tab':tab=v;if(v==='zmanim'&&b.id==='next')sel=today();scrollTo(0,0);break;
  case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
- case'mv':step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();scrollTo(0,0);break;case'zday':sel=+v;tab='zmanim';$('dlg').close();scrollTo(0,0);break;
+ case'loc':loc=!loc;break;case'mv':step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();scrollTo(0,0);break;case'zday':sel=+v;tab='zmanim';$('dlg').close();scrollTo(0,0);break;
  case'add':return show({t:'item',isNew:true,v:{id:nid(),title:'',n:+v,time:b.dataset.h||'',rep:'',rem:true,amt:30,unit:'minutes',notes:'',done:[]}});
  case'edit':return show({t:'item',v:{...items.find(i=>i.id===v)}});
  case'rule':return show(v?{t:'rule',v:{...S.rules.find(r=>r.id===v)}}:{t:'rule',isNew:true,v:{id:nid(),kind:'both',amt:1,unit:'hours',title:'Get ready',on:true}});
@@ -473,9 +480,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'undo':undo?.();undo=null;$('alert').innerHTML='';break;case'ok':$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
  case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
- draw()});
+ draw();if(['view','now','open','mv','tab'].includes(b.dataset.act)&&tab==='cal'&&S.view==='day'&&sel===today())document.querySelector('.nowh')?.scrollIntoView({block:'center'})});
 document.addEventListener('change',e=>{const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,msg:$(u+'msg').value.replace(/\s+/g,' ').trim()};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
- if(k==='city'){if(v==='z')return;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
+ if(k==='city'){if(v==='z')return;loc=false;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
  else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
  else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
