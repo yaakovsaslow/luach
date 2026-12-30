@@ -82,7 +82,7 @@ main{padding-block:14px 24px}
 .sec{margin-top:24px}.sec>.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 .two2{display:grid;gap:0 32px}@media(min-width:760px){.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{display:grid;grid-template-columns:78px minmax(0,1fr);border-top:1px solid var(--line);min-height:52px;cursor:pointer}
-.slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot.nowh{background:var(--shab)}.slot.nowh>button{color:var(--ink);font-weight:600}.slot:hover{background:var(--wash)}
+.slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot{position:relative}.line{position:absolute;inset-inline:0;height:2px;background:var(--red);pointer-events:none;z-index:1}.line::before{content:'';position:absolute;inset-inline-start:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}.line span{position:absolute;inset-inline-end:0;top:-11px;background:var(--red);color:var(--bg);font-size:13px;font-weight:600;line-height:22px;padding:0 8px;border-radius:11px}.slot:hover{background:var(--wash)}
 .slot .it{background:var(--wash);border:0;border-radius:10px;padding:6px 10px;margin:4px 0}.slot .tg{display:inline-block;background:var(--gold);color:#2a0f18;border-radius:8px;padding:3px 10px;margin:6px 0;font-size:14px}
 @media(min-width:900px){.cal.two .c{min-height:124px}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
@@ -303,7 +303,7 @@ const KEY='luach-v1';let store={S:{},items:[],dirty:[],del:[],seen:0};
 const nat=self.LuachNative; /* present only in the phone app, which keeps its own second copy */
 try{Object.assign(store,JSON.parse((nat?.load&&nat.load())||localStorage.getItem(KEY)||'{}'))}catch{}
 let S=norm(store.S),items=store.items,col=null;
-const local=()=>{store.S=S;store.items=items;const j=JSON.stringify(store);try{localStorage.setItem(KEY,j)}catch{}try{nat?.save?.(j)}catch{}};
+const local=()=>{store.dirty=[...new Set(store.dirty)];store.S=S;store.items=items;const j=JSON.stringify(store);try{localStorage.setItem(KEY,j)}catch{}try{nat?.save?.(j)}catch{}};
 /* one write at a time; anything that fails is kept as "dirty" and tried again */
 let q=Promise.resolve();
 const push=()=>{q=q.then(async()=>{if(!col)return;for(const id of [...new Set(store.dirty)]){const d=id==='settings'?S:items.find(x=>x.id===id);try{if(d)await col.doc(id).set(JSON.parse(JSON.stringify(d)));store.dirty=store.dirty.filter(x=>x!==id)}catch{return}}
@@ -378,7 +378,7 @@ function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n)
  <div class="act"><button data-act="zday" data-v="${n}">Zmanim</button><button data-act="open" data-v="${n}">Time slots</button><button data-act="shut">Close</button></div>`}</section>`}
 const hr=h=>S.h24?`${h}:00`:`${h%12||12} ${h<12?'AM':'PM'}`;
 function slots(n){const nowH=n===today()?parts(Date.now()).hour:-1,its=on_(n),sp=special(n,S).map(x=>({h:parts(x[0]).hour,x})),used=new Set([...its.filter(i=>i.time).map(i=>+i.time.slice(0,2)),...sp.map(x=>x.h),nowH]);
- const row=(l,h,list,tg)=>`<div class="slot${h&&+h.slice(0,2)===nowH?' nowh':''}" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button><div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
+ const row=(l,h,list,tg)=>`<div class="slot${h&&+h.slice(0,2)===nowH?' nowh':''}" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button>${h&&+h.slice(0,2)===nowH?`<div class="line" style="top:${(parts(Date.now()).minute/60*100).toFixed(1)}%"><span>${tm(Date.now())}</span></div>`:''}<div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
  let o=row('Any time','',its.filter(i=>!i.time),'');for(let h=0;h<24;h++)if(h>5||used.has(h))o+=row(hr(h),String(h).padStart(2,'0')+':00',its.filter(i=>i.time&&+i.time.slice(0,2)===h),sp.filter(x=>x.h===h).map(({x})=>`<span class="tg">${S.zl==='he'?H(x[2]):esc(x[1])} ${tm(x[0])}</span> `).join(''));
  return`<p class="soft" style="margin:16px 0 8px">Tap a time slot to plan something. <button data-act="zday" data-v="${n}" style="margin-inline-start:8px">This day's zmanim</button></p>${o}`}
 let sheet=null;
@@ -462,12 +462,12 @@ const ring=()=>{if(!ac)return;for(let i=0;i<6;i++){const o=ac.createOscillator()
 let last=Math.max(store.seen||Date.now(),Date.now()-DAY/2),mk='';
 function tick(){const now=Date.now(),t=today(),hz=holy(t)||holy(t-1),z=zmanim(t,S);const inH=S.quiet&&z&&((holy(t)&&now<(holy(t+1)?Infinity:z.end))||(holy(t+1)&&now>=z.candle));
  if(!inH){const a=now>last?alerts(last,now):[];last=store.seen=now;if(a.length){say(a.map(x=>`<b>${esc(x.title)}</b><br><span style="font-size:14px">${esc(x.sub)}</span>`).join('<br>'));if(!nat)ring()}local()}
- const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;const typing=/INPUT|SELECT/.test(document.activeElement?.tagName);if(!form&&tab==='zmanim'&&!typing||nd&&!form&&tab!=='set')draw()}}
+ const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;const typing=/INPUT|SELECT/.test(document.activeElement?.tagName);if(!form&&(tab==='zmanim'||tab==='cal'&&S.view==='day'&&sel===t)&&!typing||nd&&!form&&tab!=='set')draw()}}
 
 const step=d=>{if(tab==='cal'&&S.view==='month'){if(S.mode==='he'){const h=heb(sel),a=h2n(h.y,h.m,1),t=d>0?a+mlen(h.y,h.m):a-1,x=heb(t);sel=h2n(x.y,x.m,Math.min(h.d,mlen(x.y,x.m)))}else{const g=ymd(sel),l=ymd(dn(g[0],g[1]+d+1,0))[2];sel=dn(g[0],g[1]+d,Math.min(g[2],l))}}else sel+=d*(tab==='cal'&&S.view==='week'?7:1)};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
  switch(b.dataset.act){
- case'tab':tab=v;if(v==='zmanim'&&b.id==='next')sel=today();scrollTo(0,0);break;
+ case'tab':tab=v;if(v==='zmanim')sel=today();scrollTo(0,0);break;
  case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
  case'loc':loc=!loc;break;case'mv':step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();scrollTo(0,0);break;case'zday':sel=+v;tab='zmanim';$('dlg').close();scrollTo(0,0);break;
  case'add':return show({t:'item',isNew:true,v:{id:nid(),title:'',n:+v,time:b.dataset.h||'',rep:'',rem:true,amt:30,unit:'minutes',notes:'',done:[]}});
