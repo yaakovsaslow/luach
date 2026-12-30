@@ -3,3 +3,5 @@ build/
 tools/
 gradle.zip
 *.apk
+node_modules/
+app/src/main/assets/zips.js

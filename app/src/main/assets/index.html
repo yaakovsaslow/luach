@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hebrew English luach</title>
-<meta name="claude:search" content="A Jewish calendar (luach) for phones with month, week and day views, switchable between a right-to-left Hebrew calendar and an English one. Shows Jewish holidays, Rosh Chodesh, the weekly parsha, daily zmanim and candle lighting, with a planner opened by tapping a day or a time slot, and automatic Erev Shabbos and Erev Yom Tov reminders timed from candle lighting. Pomegranate red header on white, with candle yellow.">
+<meta name="claude:search" content="A Jewish calendar (luach) for phones with month, week and day views, switchable between a right-to-left Hebrew calendar and an English one. Shows Jewish holidays, Rosh Chodesh, the weekly parsha, daily zmanim by zip code or city, and candle lighting, with a planner opened by tapping a day or a time slot, and automatic Erev Shabbos and Erev Yom Tov reminders timed from candle lighting. Pomegranate red header on white, with candle yellow.">
 <meta name="theme-color" content="#7a1733">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
 <style>
@@ -76,6 +76,7 @@ main{padding-block:14px 24px}
 .wk .he.h{font-size:19px;color:var(--red);line-height:1.2}
 .it{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.it>div{flex:1}.it.done b{text-decoration:line-through;opacity:.6}.it b{font-weight:500;overflow-wrap:anywhere}
 .au{background:var(--wash);border-radius:12px;padding:10px 14px 14px;margin-top:12px}.au b{font-size:18px}
+.zip{display:flex;gap:8px}.zip input{flex:1}
 .sec{margin-top:24px}.sec>.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
 .two2{display:grid;gap:0 32px}@media(min-width:760px){.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{display:grid;grid-template-columns:78px minmax(0,1fr);border-top:1px solid var(--line);min-height:52px;cursor:pointer}
@@ -222,6 +223,24 @@ function special(n,S){const z=zmanim(n,S),r=[];if(!z)return r;const h=heb(n),H=h
 /* a run of Shabbos and Yom Tov days that begins on the evening of day n */
 function block(n,S){if(!holy(n+1)||holy(n))return null;let e=n+1;while(holy(e+1))e++;const z=zmanim(n,S);if(!z)return null;let sh=false,yt=null;for(let i=n+1;i<=e;i++){if(dow(i)===6)sh=true;if(isYT(i)&&!yt)yt=hol(i).find(q=>q.k==='yt')}
  const nm=yt&&(yt.en==='Pesach, day 7'?'last days of Pesach':yt.en.split(',')[0]);return{n,e,t:z.candle,sh,yt:!!yt,name:yt?(sh?`${nm} and Shabbos`:nm):'Shabbos',end:zmanim(e,S)?.end}}
+/* ---- Time zone of a US zip code, from its state, and its county where a state has two zones ---- */
+const TZS={E:'America/New_York',C:'America/Chicago',M:'America/Denver',P:'America/Los_Angeles'},STZ={};
+for(const[z,l]of[['E','CT DE DC FL GA IN KY ME MD MA MI NH NJ NY NC OH PA RI SC VT VA WV'],['C','AL AR IL IA KS LA MN MS MO NE ND OK SD TN TX WI'],['M','CO ID MT NM UT WY'],['P','CA NV OR WA']])for(const x of l.split(' '))STZ[x]=TZS[z];
+Object.assign(STZ,{AZ:'America/Phoenix',AK:'America/Anchorage',HI:'Pacific/Honolulu',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam',MP:'Pacific/Saipan',AS:'Pacific/Pago_Pago'});
+const CTZ={
+'FL C':'Escambia,Santa Rosa,Okaloosa,Walton,Holmes,Washington,Bay,Jackson,Calhoun,Liberty',
+'IN C':'Gibson,Jasper,Lake,LaPorte,La Porte,Newton,Perry,Porter,Posey,Spencer,Starke,Vanderburgh,Warrick',
+'MI C':'Gogebic,Iron,Dickinson,Menominee',
+'KY C':'Adair,Allen,Ballard,Barren,Breckinridge,Butler,Caldwell,Calloway,Carlisle,Christian,Clinton,Crittenden,Cumberland,Daviess,Edmonson,Fulton,Graves,Grayson,Green,Hancock,Hart,Henderson,Hickman,Hopkins,Livingston,Logan,Lyon,Marshall,McCracken,McLean,Metcalfe,Monroe,Muhlenberg,Ohio,Russell,Simpson,Todd,Trigg,Union,Warren,Webster',
+'TN E':'Anderson,Blount,Bradley,Campbell,Carter,Claiborne,Cocke,Grainger,Greene,Hamblen,Hamilton,Hancock,Hawkins,Jefferson,Johnson,Knox,Loudon,McMinn,Meigs,Monroe,Morgan,Polk,Rhea,Roane,Scott,Sevier,Sullivan,Unicoi,Union,Washington',
+'TX M':'El Paso,Hudspeth','KS M':'Greeley,Hamilton,Sherman,Wallace',
+'NE M':'Arthur,Banner,Box Butte,Chase,Cheyenne,Dawes,Deuel,Dundy,Garden,Grant,Hooker,Keith,Kimball,Morrill,Perkins,Scotts Bluff,Sheridan,Sioux',
+'SD M':'Bennett,Butte,Corson,Custer,Dewey,Fall River,Haakon,Harding,Jackson,Lawrence,Meade,Oglala Lakota,Shannon,Pennington,Perkins,Ziebach',
+'ND M':'Adams,Billings,Bowman,Dunn,Golden Valley,Grant,Hettinger,Sioux,Slope,Stark',
+'ID P':'Benewah,Bonner,Boundary,Clearwater,Idaho,Kootenai,Latah,Lewis,Nez Perce,Shoshone','OR M':'Malheur'};
+const NAVAJO='86020,86033,86035,86044,86045,86053,86054,86502,86503,86504,86505,86506,86507,86508,86510,86511,86512,86514,86515,86520,86535,86538,86540,86544,86545,86547,86549,86556';
+function zipTz(zip,st,county){if(zip==='99546')return'America/Adak';if(st==='AZ'&&NAVAJO.includes(zip))return TZS.M;const c=String(county||'').replace(/ (County|Parish|\(.*)$/i,'').trim().toLowerCase();
+ for(const k in CTZ)if(k.slice(0,2)===st&&CTZ[k].toLowerCase().split(',').includes(c))return TZS[k[3]];return STZ[st]||null}
 const UNIT={minutes:MIN,hours:60*MIN,days:DAY};
 </script>
 <script>
@@ -373,7 +392,7 @@ function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
    c+=`<button class="wk${cls(n)}" ${he?'dir="rtl"':''} data-act="pick" data-v="${n}"><span class="k">${he?`<span class="he">${WH[dow(n)]}</span><b class="he">${gl(hh.d)}</b><span class="soft">${gf(n,{month:'short',day:'numeric'})}</span>`:`${gf(n,{weekday:'short'})}<b>${gg[2]}</b><span class="soft he">${gl(hh.d)} ${mh(hh.y,hh.m)}</span>`}</span><span>${hol(n).map(x=>H(x.he,'div','h')).join('')}${n===b&&p?H('פרשת '+ph(p),'div','h'):''}${sp.map(s=>`<div>${S.zl==='he'?H(s[2]):esc(s[1])} <b dir="ltr">${tm(s[0])}</b></div>`).join('')}${on_(n).map(i=>`<div dir="auto">${i.time?tm(wall(n,i.time))+' ':''}${esc(i.title)}</div>`).join('')}<span class="soft" dir="ltr">Sunrise ${tm(zmanim(n,S)?.netz)}, sunset ${tm(zmanim(n,S)?.shkia)}</span></span></button>`}
   return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p>'}
  return bar+nav(he?H(hstr(sel)):gf(sel,{month:'long',day:'numeric'}),'day')+dayBox(sel,true)}
-function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}<button data-act="tab" data-v="set">${esc(S.name)}</button></div>${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
+function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}<button data-act="tab" data-v="set">${esc(S.name)}</button></div>${zipBox('zipz')}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
 const nextUp=k=>{if(!S[k].on)return'Off';const x=alerts(Date.now(),Date.now()+240*DAY).find(a=>a.rule?.id===k);return x?`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)} (${x.title.slice(5)}, candles ${tm(x.st)})`:''};
 const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b></label>
  <div class="r2"><input id="${k}amt" data-au="${k}" data-f="amt" type="number" min="1" max="365" value="${v.amt}" aria-label="${name}: how long before"><select id="${k}unit" data-au="${k}" data-f="unit" aria-label="${name}: unit">${units(v.unit)}</select></div>
@@ -381,14 +400,14 @@ const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck
 function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','before every Yom Tov')}
  <div class="sec"><div class="top"><h3>Extra reminders</h3><button data-act="rule">Add</button></div>${S.rules.length?S.rules.map(r=>`<div class="it"><input type="checkbox" id="on${r.id}" data-act="ron" data-v="${r.id}" ${r.on?'checked':''} aria-label="Reminder on"><div><b>${esc(r.title||'Reminder')}</b><div class="soft">${lead(r)} every ${({both:'Shabbos and Yom Tov',shabbos:'Shabbos',yomtov:'Yom Tov'})[r.kind]}</div></div><button data-act="rule" data-v="${r.id}">Edit</button></div>`).join(''):'<p class="soft">For a second alert, such as 2 days before to order fish.</p>'}</div></div>
  <div><h2>Ringing on this phone</h2>${nat?'<p style="margin-top:8px">Reminders ring with your phone\'s notification sound, even when the app is closed. Open the app at least once a year to keep them going.</p>':`<p style="margin-top:8px">This web version rings only while it is open on your screen.</p>${canSave()?'<p style="margin-top:8px">To ring when it is closed, save the reminders once and open the file with the calendar app already on your phone. It covers every Erev Shabbos, Erev Yom Tov and planner reminder for a year.</p><button style="margin-top:12px;width:100%" data-act="ics">Save a year of reminders</button><p class="soft" style="margin-top:8px">Save again if you change the times, your planner or your city.</p>':''}`}</div></div>`}
-function sV(){const cust=!CITY.some(c=>c.name===S.name);return`<div class="two2"><section><h2>Your location</h2><label class="f"><span>City</span><select id="city" data-ch="city">${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="x" ${cust?'selected':''}>Somewhere else</option></select></label>
+function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div class="two2"><section><h2>Your location</h2><p class="soft" style="margin:8px 0 4px">US zip code</p>${zipBox('zips')}<label class="f" style="margin-top:4px"><span>Or a city</span><select id="city" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="x" ${cust?'selected':''}>Somewhere else</option></select></label>
  ${cust?`<label class="f"><span>Place name</span><input id="pn" data-ch="name" value="${esc(S.name)}"></label><div class="r2"><label class="f"><span>Latitude</span><input id="la" data-ch="lat" inputmode="text" value="${S.lat}"></label><label class="f"><span>Longitude (west is minus)</span><input id="lo" data-ch="lon" inputmode="text" value="${S.lon}"></label></div><label class="f"><span>Time zone</span><select id="tz" data-ch="tz">${(Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[S.tz]).concat(S.tz).filter((x,i,a)=>a.indexOf(x)===i).map(z=>`<option ${z===S.tz?'selected':''}>${z}</option>`).join('')}</select></label>`:''}
  ${!nat&&self===top&&navigator.geolocation?'<button style="margin-top:14px" data-act="geo">Use my phone\'s location</button>':''}<p id="msg" class="soft" style="margin-top:10px" role="status"></p></section>
  <section><h2>Times</h2><label class="f"><span>Light candles before sunset</span><select id="cl" data-ch="cl">${[15,18,20,22,24,30,40].map(x=>`<option value="${x}" ${x===+S.cl?'selected':''}>${x} minutes</option>`).join('')}</select></label>
  <label class="f"><span>Shabbos and Yom Tov end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
  <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
- <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out.</p>`}
+ <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p>`}
 let dl=null;const canSave=()=>dl||self===top;
 let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy=false}}
 function paint(){head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
@@ -414,6 +433,19 @@ $('dlg').addEventListener('pointerdown',e=>{downOut=outside(e)});$('dlg').addEve
 $('dlg').addEventListener('input',()=>{if(!form)return;form.v=read();note()});$('dlg').addEventListener('close',()=>{if(!$('dlg').open)form=sheet=null});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();const v=read();if(form.t==='item'){if(!v.title.trim())return;saveI(v);sel=v.n;if(sheet!=null)sheet=v.n}else{const i=S.rules.findIndex(r=>r.id===v.id);S.rules=i<0?[...S.rules,v]:S.rules.map(r=>r.id===v.id?v:r);saveS()}draw();back()});
 
+/* zip code lookup: the phone app carries the table in zips.js; the web page loads it when first used */
+let table=null;
+const loadZips=()=>table??=(nat?new Promise((ok,no)=>{const x=document.createElement('script');x.src='zips.js';x.onload=()=>{const m=new Map(self.LUACH_ZIPS.split('\n').map(l=>[l.slice(0,5),l]));ok(z=>{const l=m.get(z);if(!l)return null;const[,city,st,county,lat,lon]=l.split('|');return{city,st,county,lat:+lat,lon:+lon}})};x.onerror=no;document.head.append(x)})
+ :import('https://cdn.jsdelivr.net/npm/zipcodes-us@1.0.3/+esm').then(m=>{const f=m.find||m.default?.find||m.default?.default?.find;if(!f)throw 0;return z=>{const a=f.call(m.default,z);return a&&a.isValid?{city:a.city,st:a.stateCode,county:a.county,lat:+a.latitude,lon:+a.longitude}:null}})).catch(e=>{table=null;throw e});
+async function useZip(id){const el=$(id),z=el.value.trim().slice(0,5),out=m=>{const p=$(id+'m');if(p)p.textContent=m};
+ if(!/^\d{5}(-?\d{4})?$/.test(el.value.trim()))return out('Enter a 5-digit US zip code.');out('Looking it up…');
+ let a;try{a=(await loadZips())(z)}catch{return out('The zip code list did not load. Check your internet connection and try again.')}
+ const tz=a&&zipTz(z,a.st,a.county);if(!a||!tz||!(a.lat||a.lon))return out(`${z} was not found. Check the number, or pick a city in Settings.`);
+ Object.assign(S,{name:`${a.city}, ${a.st} ${z}`,zip:z,lat:a.lat,lon:a.lon,tz});if(tab!=='zmanim')sel=today();saveS();document.activeElement?.blur();draw();
+ out(`Showing ${S.name}, ${new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}.`)}
+const zipBox=id=>`<form class="zip" data-zip="${id}"><input id="${id}" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="Zip code" aria-label="US zip code" value="${esc(S.zip||'')}"><button class="go">Use zip</button></form><p class="soft" id="${id}m" role="status" style="margin:6px 0 10px"></p>`;
+document.addEventListener('submit',e=>{const f=e.target.dataset?.zip;if(f){e.preventDefault();useZip(f)}});
+
 /* messages and in-page alarm */
 let undo=null,ac=null;
 const say=(h,b)=>{$('alert').innerHTML=`<div class="wrap row"><div>${h}</div>${b||'<button data-act="ok">OK</button>'}</div>`;$('alert').scrollIntoView({block:'nearest'})};
@@ -422,7 +454,7 @@ const ring=()=>{if(!ac)return;for(let i=0;i<6;i++){const o=ac.createOscillator()
 let last=Math.max(store.seen||Date.now(),Date.now()-DAY/2),mk='';
 function tick(){const now=Date.now(),t=today(),hz=holy(t)||holy(t-1),z=zmanim(t,S);const inH=S.quiet&&z&&((holy(t)&&now<(holy(t+1)?Infinity:z.end))||(holy(t+1)&&now>=z.candle));
  if(!inH){const a=now>last?alerts(last,now):[];last=store.seen=now;if(a.length){say(a.map(x=>`<b>${esc(x.title)}</b><br><span style="font-size:14px">${esc(x.sub)}</span>`).join('<br>'));if(!nat)ring()}local()}
- const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;if(!form&&tab==='zmanim'||nd&&!form&&tab!=='set')draw()}}
+ const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;const typing=/INPUT|SELECT/.test(document.activeElement?.tagName);if(!form&&tab==='zmanim'&&!typing||nd&&!form&&tab!=='set')draw()}}
 
 const step=d=>{if(tab==='cal'&&S.view==='month'){if(S.mode==='he'){const h=heb(sel),a=h2n(h.y,h.m,1),t=d>0?a+mlen(h.y,h.m):a-1,x=heb(t);sel=h2n(x.y,x.m,Math.min(h.d,mlen(x.y,x.m)))}else{const g=ymd(sel),l=ymd(dn(g[0],g[1]+d+1,0))[2];sel=dn(g[0],g[1]+d,Math.min(g[2],l))}}else sel+=d*(tab==='cal'&&S.view==='week'?7:1)};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
@@ -439,10 +471,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
  case'undo':undo?.();undo=null;$('alert').innerHTML='';break;case'ok':$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
- case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
+ case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
  draw()});
 document.addEventListener('change',e=>{const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
- if(k==='city'){if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
+ if(k==='city'){if(v==='z')return;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
  else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
  else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
@@ -454,7 +486,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 (async()=>{const c=self.claude;if(!c?.use)return;c.use('downloads').then(d=>{dl=d;if(d&&tab==='plan'&&!form)draw()}).catch(()=>{});
  try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;col=db.collection('data/users/'+id);
   col.onSnapshot(s=>{if(s.metadata?.fromCache)return;const it=[];for(const d of s.docs){if(d.id==='settings'){if(!store.dirty.includes('settings'))S=norm(d.data())}else if(!store.del.includes(d.id)&&!store.dirty.includes(d.id))it.push({...d.data(),id:d.id})}
-   items=[...it,...items.filter(i=>store.dirty.includes(i.id))];local();push();const a=document.activeElement;if(!form&&!(tab==='set'&&a&&/INPUT|SELECT/.test(a.tagName)))draw()},()=>{})}catch{}})();
+   items=[...it,...items.filter(i=>store.dirty.includes(i.id))];local();push();const a=document.activeElement;if(!form&&!(tab!=='cal'&&a&&/INPUT|SELECT/.test(a.tagName)))draw()},()=>{})}catch{}})();
 }
 </script>
 </body>

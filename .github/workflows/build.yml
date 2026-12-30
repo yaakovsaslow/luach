@@ -7,6 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Add the zip code table
+        run: |
+          npm install --no-save --ignore-scripts zipcodes-us@1.0.3
+          node scripts/make-zips.mjs
       - name: Build the app
         run: |
           curl -fsSLo gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
