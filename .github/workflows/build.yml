@@ -1,5 +1,8 @@
 name: Build Luach app
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -22,3 +25,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "build-${{ github.run_number }}" Luach.apk --target "$GITHUB_SHA" --title "Luach app" --notes "Open this page on an Android phone and tap Luach.apk"
+      - name: Update the web version
+        run: |
+          node scripts/make-web.mjs
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Web version from $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages

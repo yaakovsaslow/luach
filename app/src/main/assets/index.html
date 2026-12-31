@@ -435,7 +435,7 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
  <section><h2>Times</h2><label class="f"><span>Light candles before sunset</span><select id="cl" data-ch="cl">${[15,18,20,22,24,30,40].map(x=>`<option value="${x}" ${x===+S.cl?'selected':''}>${x} minutes</option>`).join('')}</select></label>
  <label class="f"><span>Shabbos and Yom Tov end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
- <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
+ <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':/iPhone|iPad/.test(navigator.userAgent)?'In Safari, tap the Share button, then "Add to Home Screen", then "Add".':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
  <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p>`}
 let dl=null;const canSave=()=>dl||self===top;
 let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy=false}}
@@ -467,7 +467,7 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();const v=read();if(form
 
 /* zip code lookup: the phone app carries the table in zips.js; the web page loads it when first used */
 let table=null;
-const loadZips=()=>table??=(nat?new Promise((ok,no)=>{const x=document.createElement('script');x.src='zips.js';x.onload=()=>{const m=new Map(self.LUACH_ZIPS.split('\n').map(l=>[l.slice(0,5),l]));ok(z=>{const l=m.get(z);if(!l)return null;const[,city,st,county,lat,lon]=l.split('|');return{city,st,county,lat:+lat,lon:+lon}})};x.onerror=no;document.head.append(x)})
+const loadZips=()=>table??=(nat||self.LUACH_WEB?new Promise((ok,no)=>{const x=document.createElement('script');x.src='zips.js';x.onload=()=>{const m=new Map(self.LUACH_ZIPS.split('\n').map(l=>[l.slice(0,5),l]));ok(z=>{const l=m.get(z);if(!l)return null;const[,city,st,county,lat,lon]=l.split('|');return{city,st,county,lat:+lat,lon:+lon}})};x.onerror=no;document.head.append(x)})
  :import('https://cdn.jsdelivr.net/npm/zipcodes-us@1.0.3/+esm').then(m=>{const f=m.find||m.default?.find||m.default?.default?.find;if(!f)throw 0;return z=>{const a=f.call(m.default,z);return a&&a.isValid?{city:a.city,st:a.stateCode,county:a.county,lat:+a.latitude,lon:+a.longitude}:null}})).catch(e=>{table=null;throw e});
 async function useZip(id){const el=$(id),z=el.value.trim().slice(0,5),out=m=>{const p=$(id+'m');if(p)p.textContent=m};
  if(!/^\d{5}(-?\d{4})?$/.test(el.value.trim()))return out('Enter a 5-digit US zip code.');out('Looking it up…');
