@@ -276,13 +276,15 @@ function sun(n,lat,lon,zen,rise){
   t=mid+(rise?-1:1)*Math.acos(c)/R*24e4}
  return t}
 const MIN=6e4;
+/* when a minor fast ends: how far the sun is below the horizon under each opinion */
+const FE={ym13:[3.7,'13½ minutes, equinox in Yerushalayim'],ym31:[6.5,'31 minutes, summer in Yerushalayim'],ny41:[7.117,'41 minutes, summer in New York'],s85:[8.5,'Sun 8.5° below the horizon (latest)']};
 function zmanim(n,S){
  const a=S.lat,o=S.lon,up=sun(n,a,o,90.833,true),dn_=sun(n,a,o,90.833,false);if(up===null||dn_===null)return null;
  const g=(dn_-up)/12,rt=dn_+72*MIN,d1=sun(n,a,o,106.1,true),d2=sun(n,a,o,106.1,false),deg=d1!==null&&d2!==null,al=deg?d1:up-72*MIN,mg=((deg?d2:rt)-al)/12,z85=sun(n,a,o,98.5,false),tz=z85??rt;
  const end=S.hav==='deg'?tz:dn_+ +S.hav*MIN;
  /* whole minutes, on the careful side: "earliest" and nightfall times round up, "latest" times round down */
  const U=t=>t===null?null:Math.ceil(t/MIN)*MIN,D=t=>Math.floor(t/MIN)*MIN,noon=up+6*g,SEC=1e3; /* a few seconds of margin: nightfall times a little later, never earlier */
- return{alos:Math.round(al/MIN)*MIN,fast:D(al),mish:U(sun(n,a,o,100.1,true)),netz:U(up),shmaM:D(al+3*mg),shmaG:D(up+3*g),tefM:D(al+4*mg),tefG:D(up+4*g),chatzos:noon,minG:U(noon+Math.max(g/2,30*MIN)),minGM:U(al+6.5*mg),minK:D(up+9.5*g+5*SEC),minKM:D(al+9.5*mg+5*SEC),plag:U(up+10.75*g),plagM:U(al+10.75*mg),candle:D(dn_-S.cl*MIN),shkia:D(dn_),mil:D(dn_+18*MIN),tzeis:U(tz+10*SEC),rt:U(rt+10*SEC),night:(sun(n,a,o,null)+sun(n+1,a,o,null))/2,end:U(end+10*SEC),cham4:D(al+4*mg),cham5:D(al+5*mg)}}
+ return{alos:Math.round(al/MIN)*MIN,fast:D(al),mish:U(sun(n,a,o,100.1,true)),netz:U(up),shmaM:D(al+3*mg),shmaG:D(up+3*g),tefM:D(al+4*mg),tefG:D(up+4*g),chatzos:noon,minG:U(noon+Math.max(g/2,30*MIN)),minGM:U(al+6.5*mg),minK:D(up+9.5*g+5*SEC),minKM:D(al+9.5*mg+5*SEC),plag:U(up+10.75*g),plagM:U(al+10.75*mg),candle:D(dn_-S.cl*MIN),shkia:D(dn_),mil:D(dn_+18*MIN),tzeis:U(tz+10*SEC),fastEnd:U((sun(n,a,o,90+(FE[S.fe]||FE.s85)[0],false)??tz)+10*SEC),rt:U(rt+10*SEC),night:(sun(n,a,o,null)+sun(n+1,a,o,null))/2,end:U(end+10*SEC),cham4:D(al+4*mg),cham5:D(al+5*mg)}}
 const ZL=[['alos','Dawn (alos)','עלות השחר','Sun 16.1° below the horizon'],['mish','Earliest tallis and tefillin','משיכיר','Sun 10.1° below the horizon'],['netz','Sunrise (netz)','הנץ החמה',''],['shmaM','Latest Shema, Magen Avraham','סוף זמן ק״ש מג״א',''],['shmaG','Latest Shema, Gra','סוף זמן ק״ש גר״א',''],['tefM','Latest Shacharis, Magen Avraham','סוף זמן תפילה מג״א',''],['tefG','Latest Shacharis, Gra','סוף זמן תפילה גר״א',''],['chatzos','Midday (chatzos)','חצות היום',''],['minG','Earliest Mincha, Gra','מנחה גדולה גר״א','At least 30 minutes after midday'],['minGM','Earliest Mincha, Magen Avraham','מנחה גדולה מג״א',''],['minK','Mincha ketanah, Gra','מנחה קטנה גר״א',''],['minKM','Mincha ketanah, Magen Avraham','מנחה קטנה מג״א',''],['plag','Plag hamincha, Gra','פלג המנחה גר״א',''],['plagM','Plag hamincha, Magen Avraham','פלג המנחה מג״א',''],['shkia','Sunset (shkiah)','שקיעת החמה',''],['mil','Nightfall, ¾ mil','צאת הכוכבים ¾ מיל','18 minutes after sunset'],['tzeis','Nightfall, stars (tzeis)','צאת הכוכבים','Sun 8.5° below the horizon'],['rt','Nightfall, Rabbeinu Tam','צאת הכוכבים ר״ת','72 minutes after sunset'],['night','Midnight (chatzos)','חצות הלילה','']];
 /* times that apply only on certain days */
 function special(n,S){const z=zmanim(n,S),r=[];if(!z)return r;const h=heb(n),H=hol(n),f=H.find(x=>x.k==='f'),t=holy(n),x=holy(n+1);
@@ -292,7 +294,7 @@ function special(n,S){const z=zmanim(n,S),r=[];if(!z)return r;const h=heb(n),H=h
  if(hol(n+1).some(q=>q.he==='תשעה באב'))r.push([z.shkia,'Tisha B\'Av fast begins','תחילת צום תשעה באב']);
  if(x){const late=t&&dow(n)!==5;r.push([late?z.end:z.candle,late?'Light candles after':'Candle lighting','הדלקת נרות'])}
  else if(t)r.push([z.end,(dow(n)===6?'Shabbos':'Yom Tov')+' ends',dow(n)===6?'צאת השבת':'צאת החג']);
- if(f&&!x&&f.he!=='תענית בכורות')r.push([z.tzeis,'Fast ends','סוף הצום']);
+ if(f&&!x&&f.he!=='תענית בכורות')r.push([f.he==='תשעה באב'?z.tzeis:z.fastEnd,'Fast ends','סוף הצום']);
  return r.sort((a,b)=>a[0]-b[0])}
 /* a run of Shabbos and Yom Tov days that begins on the evening of day n */
 function block(n,S){if(!holy(n+1)||holy(n))return null;let e=n+1;while(holy(e+1))e++;const z=zmanim(n,S);if(!z)return null;let sh=false,yt=null;for(let i=n+1;i<=e;i++){if(dow(i)===6)sh=true;if(isYT(i)&&!yt)yt=hol(i).find(q=>q.k==='yt')}
@@ -368,7 +370,7 @@ Mexico City, Mexico|19.43|-99.2|America/Mexico_City
 São Paulo, Brazil|-23.55|-46.66|America/Sao_Paulo`.split('\n').map(l=>{const[a,b,c,d]=l.split('|');return{name:a,lat:+b,lon:+c,tz:d}});
 const dtz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York';
 const c0=CITY.find(c=>c.tz===dtz)||CITY[0];
-const DEF={...c0,cl:18,hav:'deg',mode:'en',zl:'en',view:'month',h24:false,quiet:true,look:'sun',es:{on:true,amt:1,unit:'hours'},ey:{on:true,amt:1,unit:'hours'},om:{on:true,amt:1,unit:'hours'},rules:[]};
+const DEF={...c0,cl:18,hav:'deg',mode:'en',zl:'en',view:'month',h24:false,quiet:true,look:'sun',fe:'ym31',es:{on:true,amt:1,unit:'hours'},ey:{on:true,amt:1,unit:'hours'},om:{on:true,amt:1,unit:'hours'},rules:[]};
 /* older saves kept the first reminder as rule r1: turn it into the Erev Shabbos and Erev Yom Tov settings */
 const norm=o=>{const s={...DEF,...o},a=(s.rules||[]).find(x=>x.id==='r1');if(a){const v=on=>({on:a.on&&on,amt:a.amt,unit:a.unit});if(!o.es)s.es=v(a.kind!=='yomtov');if(!o.ey)s.ey=v(a.kind!=='shabbos');s.rules=s.rules.filter(x=>x.id!=='r1')}return s};
 const KEY='luach-v1';let store={S:{},items:[],dirty:[],del:[],seen:0};
@@ -522,6 +524,7 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
  ${!nat&&self===top&&navigator.geolocation?'<button style="margin-top:14px" data-act="geo">Use my phone\'s location</button>':''}<p id="msg" class="soft" style="margin-top:10px" role="status"></p></section>
  <section><h2>Times</h2><label class="f"><span>Light candles before sunset</span><select id="cl" data-ch="cl">${[15,18,20,22,24,30,40].map(x=>`<option value="${x}" ${x===+S.cl?'selected':''}>${x} minutes</option>`).join('')}</select></label>
  <label class="f"><span>Shabbos and Yom Tov end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
+ <label class="f"><span>Minor fasts end (Tisha B'Av always uses the latest)</span><select id="fe" data-ch="fe">${Object.entries(FE).map(([k,v])=>`<option value="${k}" ${k===S.fe?'selected':''}>${v[1]}</option>`).join('')}</select></label>
  <label class="f"><span>Colors</span><select id="look" data-ch="look">${[['sun','Light by day, dark after shkiah'],['light','Always light'],['dark','Always dark']].map(([a,b])=>`<option value="${a}" ${a===S.look?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
  <div class="sec"><h2>Print</h2><p style="margin-top:6px">Print the calendar or the zmanim for a day, a week or a month.</p><button style="margin-top:10px" data-act="print" data-v="cal">Print</button></div>
