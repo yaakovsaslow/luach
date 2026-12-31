@@ -36,19 +36,32 @@ public class Ringer extends BroadcastReceiver {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         int old = prefs(c).getInt("count", 0);
         for (int i = 0; i < old; i++) am.cancel(pending(c, i, "", ""));
+        prefs(c).edit().putString("json", json).putInt("count", 0).apply();
+        fill(c);
+    }
+
+    /**
+     * Android allows 500 alarms per app and a year with daily zmanim has more, so only the next 200 are set.
+     * Each time one rings, the next ones in the list are added. "count" is how far down the list we are.
+     */
+    static synchronized void fill(Context c) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
         try {
-            JSONArray list = new JSONArray(json);
+            JSONArray list = new JSONArray(prefs(c).getString("json", "[]")); // earliest first
             boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
-            int n = Math.min(list.length(), 450); // Android allows 500 alarms per app
-            for (int i = 0; i < n; i++) {
-                JSONObject o = list.getJSONObject(i);
+            long now = System.currentTimeMillis();
+            int next = Math.min(prefs(c).getInt("count", 0), list.length()), waiting = 0;
+            for (int i = 0; i < next; i++) if (list.getJSONObject(i).getLong("t") > now) waiting++;
+            for (; next < list.length() && waiting < 200; next++) {
+                JSONObject o = list.getJSONObject(next);
                 long t = o.getLong("t");
-                if (t < System.currentTimeMillis()) continue;
-                PendingIntent p = pending(c, i, o.getString("title"), o.getString("text"));
+                if (t < now) continue;
+                PendingIntent p = pending(c, next, o.getString("title"), o.getString("text"));
                 if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
                 else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
+                waiting++;
             }
-            prefs(c).edit().putString("json", json).putInt("count", n).apply();
+            prefs(c).edit().putInt("count", next).apply();
         } catch (JSONException e) {
             android.util.Log.e("Luach", "Bad reminder list", e);
         }
@@ -65,5 +78,6 @@ public class Ringer extends BroadcastReceiver {
         Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.bell).setContentTitle(in.getStringExtra("title"))
             .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build();
         c.getSystemService(NotificationManager.class).notify(in.getIntExtra("id", 0), n);
+        fill(c);
     }
 }
