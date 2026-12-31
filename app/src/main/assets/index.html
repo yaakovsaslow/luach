@@ -38,6 +38,7 @@ header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;
 #alert:not(:empty){background:var(--gold);color:#10293a;padding-block:12px}
 #alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button,#alert a.btn{background:#fff;color:#10293a;border:0}#alert .row>div:last-child{flex:none}.sp .btn,.sp button{background:#fff;color:#10293a;border:0;padding:0 12px}
 </style>
+<div id="edge" aria-hidden="true"></div>
 <header><div class="wrap">
 <div><h1 id="hd" class="he" lang="he" dir="rtl" style="text-align:left"></h1><div id="gd"></div></div>
 <div id="par" class="he" lang="he" dir="rtl"></div>
@@ -140,6 +141,10 @@ body.mon{padding-bottom:47px}.mon nav button{min-height:46px;font-size:13px;gap:
 .sign.h div{flex-direction:column;gap:2px;padding:14px 6px;font-size:16px}.sign.h div b{font-size:27px;line-height:1.1}.sign div.to{background:var(--wine);border-color:var(--wine);color:#fff}
 .sign i{font-style:normal;font-weight:400;font-size:15px}
 .sign svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* iOS 26 blurs the top of a home screen app unless a solid, full-width, fixed or sticky box over 10px tall sits at the top edge.
+   Month view: the header is that box. The longer screens: a strip in the header's color. Keep both free of transparency and backdrop-filter. */
+.mon header{position:sticky;top:0;z-index:3}
+#edge{display:none}.app #edge{display:block;position:fixed;top:0;left:0;right:0;height:14px;background-color:var(--head);z-index:2}
 /* phones with a swipe bar or notch */
 nav{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(18px,env(safe-area-inset-top))}
 @media(max-width:599px) and (min-height:420px){.mon header{padding-top:max(6px,env(safe-area-inset-top))}body.mon{padding-bottom:calc(55px + env(safe-area-inset-bottom))}}
@@ -701,6 +706,7 @@ document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();cons
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
  else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
 
+if(navigator.standalone)document.documentElement.classList.add('app');
 const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}draw();if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync();was=stale().length};
 const hot=self.claude?.hot;hot?.snapshot(()=>({tab,sel,form,sheet}));hot?.ready?hot.ready(boot):boot(hot?.data);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
