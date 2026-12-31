@@ -72,6 +72,7 @@ main{padding-block:14px 24px}
 .z{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .z b{font-size:18px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.z.nx{background:var(--shab);padding-inline:10px;border-radius:10px;border:0}.z .he{font-size:19px}
 .zt{display:flex;align-items:center;gap:10px;flex:none}.bl{border:0;background:none;min-height:0;padding:9px 6px;margin:-8px 0;display:flex;align-items:center;gap:4px;color:var(--soft)}.bl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bl[aria-pressed=true]{color:light-dark(#1f7a43,#7fd8a0)}.bl[aria-pressed=true] svg{fill:currentColor}.bl small{color:inherit!important;white-space:nowrap}
+.mq{display:grid;gap:2px;width:100%;min-height:68px;margin-top:12px;padding:10px 16px;text-align:start;background:var(--wine);border:1px solid var(--wine);color:#fff;border-radius:12px}.mq b{font-size:19px;font-weight:600}.mq span{font-size:15px}.mq+.mq{background:light-dark(#2b7d4b,#2b7d4b);border-color:#2b7d4b}
 .zr{border-top:1px solid var(--line);padding:8px 0;margin-top:8px}.zr select{width:100%;margin-top:4px;padding-inline:8px 2px}.zr .r2{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:8px}
 .z small{display:block;color:var(--soft);font-size:13px;font-family:Rubik,sans-serif;font-weight:400}
 .sp{background:var(--gold);color:#10293a;border-radius:12px;padding:4px 14px;margin-bottom:12px}.sp .z{border-color:#10293a33}.sp .z:last-child{border:0}.sp .z small{color:#2c5240}
@@ -176,7 +177,7 @@ body>*:not(#print){display:none!important}
 <nav aria-label="Main">
 <button data-act="tab" data-v="cal"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</button>
 <button data-act="tab" data-v="zmanim"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4 10l2 2M20 10l-2 2"/></svg>Zmanim</button>
-<button data-act="minyan"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="mlb">Minyan</span></button>
+<button data-act="minyan"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Minyan</button>
 <button data-act="tab" data-v="plan"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></svg>Reminders</button>
 <button data-act="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
 </nav>
@@ -416,7 +417,7 @@ const iso=n=>new Date(n*DAY).toISOString().slice(0,10), uniso=s=>{const[a,b,c]=s
 const today=()=>dayOf(Date.now());
 const WH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],WE=['Sun','Mon','Tue','Wed','Thu','Fri','Shab'];
 
-const VERSION=23;
+const VERSION=24;
 let tab='cal',sel=today(),form=null;
 const H=(s,t='span',c='')=>`<${t} class="he ${c}" lang="he" dir="rtl">${esc(s)}</${t}>`;
 
@@ -610,17 +611,22 @@ function doPrint(){const o={what:$('pw').value,much:$('pm').value,n:$('pd').valu
  if(ios){try{const f=new File([pagePdf(wide)],name+'.pdf',{type:'application/pdf'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')say('The page did not open. Please try again.')});return}const u=URL.createObjectURL(f);location.href=u;return}catch(e){say('The page could not be made. Please try again.');return}}
  try{if(nat){if(nat.print)nat.print(name,wide);else say('Install the newest Luach to print.')}else if(self.print)self.print();else throw 0}catch{say('Printing did not open. Try it from Luach in Safari or Chrome.')}}
 
-/* Minyan button: goes straight to GoDaven, set to where the phone is, one mile and the tefillah for this time of day.
-   A start and end time make GoDaven list the next minyan first; without them it sorts by distance and shows far-off times on top */
+/* Minyan button: asks "next or closest", then opens GoDaven set to where the phone is, one mile and the tefillah for this time of day.
+   With a start and end time GoDaven lists the next minyan first; without them it lists the closest place first. */
 const tefNow=(t=Date.now())=>{const z=zmanim(dayOf(t),S);if(!z){const h=parts(t).hour;return h<3||h>=17?'mariv':h<12?'shachris':'mincha'}return t<z.alos&&parts(t).hour<3||t>=z.shkia?'mariv':t<z.chatzos?'shachris':'mincha'};
-let mBusy=false,mtm=0;
-const mLabel=x=>{$('mlb').textContent=x};
-/* no location (refused, off or slow): search around the city set in Luach */
-const mGo=(la,lo)=>{if(!mBusy)return;mBusy=false;clearTimeout(mtm);mLabel('Minyan');const at=la==null?[S.name,S.lat,S.lon]:['My location',+la.toFixed(4),+lo.toFixed(4)],now=new Date(),p=la==null?parts(+now):{hour:now.getHours(),minute:now.getMinutes()},wd=la==null?dow(today()):now.getDay(),d2=x=>String(x).padStart(2,'0'),u=`https://www.godaven.com/search?mode=location&address=${encodeURIComponent(at[0])}&next_minyan_day=${wd}&start=${d2(p.hour%24)}:${d2(p.minute)}&end=${p.hour<3?'05:00':'23:59'}&lat=${at[1]}&lng=${at[2]}&distance=1&tefillah=${tefNow()}`;
- if(!nat)location.href=u;else if(!nat.open)say('Install the newest Luach to find a minyan.');else if(!nat.open(u))say('GoDaven did not open. This phone may have no web browser.')};
-self.luachAt=mGo;
-function goMinyan(){if(mBusy)return;mBusy=true;mLabel('Opening…');clearTimeout(mtm);mtm=setTimeout(()=>mGo(null),45000);
- if(nat?.locate)nat.locate();else if(!nat&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mGo(p.coords.latitude,p.coords.longitude),()=>mGo(null),{enableHighAccuracy:false,timeout:6000,maximumAge:300000});else mGo(null)}
+let mAt=null,mPick='',mTurn=0,mtm=0;
+/* la is null when there is no location (refused, off or slow): search around the city set in Luach */
+const mFound=(la,lo)=>{if(mAt||!mTurn)return;clearTimeout(mtm);mAt=la==null?[S.name,S.lat,S.lon,true]:['My location',+la.toFixed(4),+lo.toFixed(4)];mOpen()};
+self.luachAt=mFound;
+function mOpen(){if(!mAt||!mPick)return;const now=new Date(),city=mAt[3],p=city?parts(+now):{hour:now.getHours(),minute:now.getMinutes()},wd=city?dow(today()):now.getDay(),d2=x=>String(x).padStart(2,'0'),
+ when=mPick==='next'?`&next_minyan_day=${wd}&start=${d2(p.hour%24)}:${d2(p.minute)}&end=${p.hour%24<3?'05:00':'23:59'}`:'',u=`https://www.godaven.com/search?mode=location&address=${encodeURIComponent(mAt[0])}${when}&lat=${mAt[1]}&lng=${mAt[2]}&distance=1&tefillah=${tefNow()}`;
+ mTurn=0;mPick='';$('dlg').close();
+ if(!nat)location.href=u;else if(!nat.open)say('Install the newest Luach to find a minyan.');else if(!nat.open(u))say('GoDaven did not open. This phone may have no web browser.')}
+function goMinyan(){mAt=null;mPick='';mTurn=1;form=null;sheet=null;const o=(v,a,b)=>`<button class="mq" data-act="mpick" data-v="${v}"><b>${a}</b><span>${b}</span></button>`;
+ $('dlg').innerHTML=`<h2>Which minyan?</h2>${o('next','Next minyan','Starting soonest')}${o('near','Closest minyan','Shortest distance')}<p class="soft" style="margin-top:12px">Within 1 mile, on GoDaven.</p>`;if(!$('dlg').open)$('dlg').showModal();
+ clearTimeout(mtm);mtm=setTimeout(()=>mFound(null),45000);
+ if(nat?.locate)nat.locate();else if(!nat&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mFound(p.coords.latitude,p.coords.longitude),()=>mFound(null),{enableHighAccuracy:false,timeout:6000,maximumAge:300000});else mFound(null)}
+$('dlg').addEventListener('close',()=>{mTurn=0;mPick=''});
 
 /* forms */
 const units=u=>['minutes','hours','days'].map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('');
@@ -718,7 +724,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
  case'undo':undo?.();undo=null;was=1e9;setTimeout(()=>{was=stale().length});$('alert').innerHTML='';break;case'ok':undo=null;$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
- case'bell':{const[k,op]=ZB[v],o=S.zr[k],on=!(o.on&&(!op||o.op===op));S.zr={...S.zr,[k]:{...o,on,...(op?{op}:{})}};saveS();break}case'minyan':return goMinyan();case'print':return openPrint(v);case'doprint':return doPrint();
+ case'bell':{const[k,op]=ZB[v],o=S.zr[k],on=!(o.on&&(!op||o.op===op));S.zr={...S.zr,[k]:{...o,on,...(op?{op}:{})}};saveS();break}case'minyan':return goMinyan();case'mpick':mPick=v;for(const q of document.querySelectorAll('.mq'))q.disabled=true;b.lastElementChild.textContent='Opening…';return mOpen();case'print':return openPrint(v);case'doprint':return doPrint();
  case'omy':case'omn':S.om={...S.om,on:b.dataset.act==='omy'};S.omAsk=heb(today()).y;$('alert').innerHTML='';saveS();break;
  case'gone':store.sent=store.sent.filter(i=>i.id!==v);was=stale().length;local();break;
  case'calall':store.sent=[];/* then add everything */
