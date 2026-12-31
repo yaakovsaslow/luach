@@ -103,7 +103,7 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:m
 .c.now{background:light-dark(#1b77ad,#8fd0f2);border-color:light-dark(#1b77ad,#8fd0f2);color:light-dark(#fff,#0d1f2b)}.c.now em{color:inherit}.c.now .d{background:currentColor}
 .ev{flex:1;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
 .ev.t em{font-size:14px;line-height:1.05}.ev.t em.lg{font-size:13px}
-@media(max-width:599px) and (min-height:560px){
+@media(max-width:599px) and (min-height:420px){
 body.mon{height:100vh;height:100dvh;padding:0 0 55px;overflow:hidden;display:flex;flex-direction:column;background:var(--wash)}
 .mon nav button{min-height:54px}
 .mon header{padding-block:6px}.mon #hd{font-size:26px}.mon #gd{font-size:15px;line-height:1.25}.mon #par{font-size:19px}.mon #next{min-height:30px;font-size:15px;padding:0 10px}.mon #next br,.mon #next .pl{display:none}.mon #next b{font-size:16px}
@@ -115,6 +115,20 @@ body.mon{height:100vh;height:100dvh;padding:0 0 55px;overflow:hidden;display:fle
 .mon .c{min-height:0;padding:1px 1px 2px}
 .six .c{border-radius:10px;padding:0 0 1px}.six .c .hb{font-size:19px;line-height:1.05}.six .c .gr{font-size:16px;line-height:1.05}.six .c small{line-height:1.05}.six .ev em{font-size:15px;line-height:1.08}.six .ev em.lg{font-size:13.5px}.six .ev.t em{font-size:13.5px;line-height:1.02}
 }
+/* short screens such as the iPhone SE: everything around the month gets slimmer */
+@media(max-width:599px) and (min-height:420px) and (max-height:650px){
+body.mon{padding-bottom:47px}.mon nav button{min-height:46px;font-size:13px;gap:1px}.mon nav svg{width:19px;height:19px}
+.mon header{padding-block:4px}.mon #gd{display:none}.mon header .wrap{gap:3px 12px;align-items:center}.mon #hd{font-size:22px}.mon #par{font-size:18px}.mon #next{min-height:24px;font-size:14px}.mon #next b{font-size:15px}
+.mon main{padding:4px 5px 3px}.mon .bar{margin-bottom:4px}.mon .bar button,.mon .nav button{min-height:32px}.mon .nav button{font-size:20px;line-height:1}.mon .nav .t{font-size:14px}.mon .nav h2{font-size:17px;line-height:1}.mon .nav .soft{font-size:13px;line-height:1.05}
+.mon .grid{gap:3px;grid-template-rows:16px}.mon .grid i{font-size:13px;line-height:16px}
+.mon .c{border-radius:9px;padding:0 0 1px}.mon .c .hb{font-size:17px;line-height:1}.mon .c .gr{font-size:15px;line-height:1}.mon .c em{font-size:14px;line-height:1.02}.mon .c em.lg{font-size:13px}
+.mon .ev.t em{font-size:13px;line-height:1}.mon .ev.t em.lg{font-size:12px}
+}
+.mon .ev.u em,.mon .ev.u em.lg{font-size:12px;line-height:1}.mon .ev.one em~em{display:none}
+/* no room even for one name: a dot, never cut-off letters */
+.mon .ev.dot em{display:none}.mon .ev.dot::after{content:'•';text-align:center;line-height:.8;font-size:15px;color:var(--red)}.mon .now .ev.dot::after{color:inherit}
+@media(max-width:340px){.mon .bar button{font-size:14px;padding:0 2px}.mon .ev em,.mon .ev em.lg{letter-spacing:-.2px}}
+@media(max-width:599px) and (min-height:420px) and (max-height:510px){.mon .c .hb{font-size:15px;line-height:.95}.mon .c .gr{font-size:13px;line-height:.95}.mon .ev.u em,.mon .ev.u em.lg{font-size:11.5px;line-height:.98}}
 </style>
 <main class="wrap" id="main"></main>
 <nav aria-label="Main">
@@ -458,7 +472,7 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
 let dl=null;const canSave=()=>dl||self===top;
 let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy=false}}
 /* where a small screen can't hold a day's names, make that day's text slightly smaller */
-const fit=()=>document.querySelectorAll('.ev').forEach(e=>{e.classList.remove('t');if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth)e.classList.add('t')});
+const fit=()=>document.querySelectorAll('.ev').forEach(e=>{const over=()=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth;e.classList.remove('t','u','one','dot');for(const k of['t','u','one','dot'])if(over())e.classList.add(k)});
 addEventListener('resize',()=>fit());document.fonts?.ready.then(()=>fit());
 function paint(){document.body.classList.toggle('mon',tab==='cal'&&S.view==='month');head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));fit();if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
 
