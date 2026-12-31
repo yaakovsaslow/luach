@@ -411,7 +411,7 @@ const iso=n=>new Date(n*DAY).toISOString().slice(0,10), uniso=s=>{const[a,b,c]=s
 const today=()=>dayOf(Date.now());
 const WH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],WE=['Sun','Mon','Tue','Wed','Thu','Fri','Shab'];
 
-const VERSION=19;
+const VERSION=20;
 let tab='cal',sel=today(),form=null;
 const H=(s,t='span',c='')=>`<${t} class="he ${c}" lang="he" dir="rtl">${esc(s)}</${t}>`;
 
@@ -463,7 +463,7 @@ function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');retur
 function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',all=hol(n).filter(x=>x.s!=='מברכים'),ho=all.some(x=>x.k!=='s')?all.filter(x=>x.k!=='s'):all,p=parsha(n),l=lit(n);
  const nm=x=>x.k==='rc'?'ר״ח':x.k==='ch'&&x.he!=='הושענא רבה'?'חוה״מ':x.he.startsWith('חנוכה')?'חנוכה':x.he==='עשרה בטבת'?'י׳ טבת':x.he==='ט״ו בשבט'?'ט״ו שבט':x.s;
  const oc=out?0:omer(n),ev=ho.some(x=>x.he==='ערב פסח')?ho.filter(x=>x.k==='e'):ho.slice(0,2),busy=on_(n).length;
- return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(ho.length?', '+ho.map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(omer(n)?', Omer day '+omer(n):'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')+(oc&&oc!==33?`<em class="he om" dir="rtl">${gem(oc)}<span> לעומר</span></em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
+ return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(hol(n).length?', '+hol(n).map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(omer(n)?', Omer day '+omer(n):'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')+(hol(n).some(x=>x.s==='מברכים')?'<em class="he om" dir="rtl">מברכים</em>':'')+(oc&&oc!==33?`<em class="he om" dir="rtl">${gem(oc)}<span> לעומר</span></em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
 function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n),sp=special(n,S),its=on_(n);
  return`<section><div class="dayh"><div><h2>${long(n)}</h2>${full?'':`<span class="soft">${hen(n)}</span>`}</div>${H(hstr(n))}</div>
  ${hol(n).map(x=>`<div class="hol"><span>${esc(x.en)}</span>${H(x.he)}</div>`).join('')}
