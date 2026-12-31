@@ -1,2 +1,2 @@
 {"name":"Luach","short_name":"Luach","description":"Hebrew-English Jewish calendar with zmanim, parsha and planner","id":"./","start_url":"./","scope":"./","display":"standalone","background_color":"#edf7fc","theme_color":"#bfe4f7",
-"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+"icons":[{"src":"luach-192.png","sizes":"192x192","type":"image/png"},{"src":"luach-512.png","sizes":"512x512","type":"image/png"},{"src":"luach-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
