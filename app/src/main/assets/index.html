@@ -36,7 +36,7 @@ header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;
 #next{grid-column:1/-1;background:var(--gold);border:0;color:#10293a;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:start;width:100%;font-size:15px}
 #next b{font-size:18px;white-space:nowrap}
 #alert:not(:empty){background:var(--gold);color:#10293a;padding-block:12px}
-#alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button{background:#fff;color:#10293a;border:0}
+#alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button,#alert a.btn{background:#fff;color:#10293a;border:0}#alert .row>div:last-child{flex:none}.sp .btn,.sp button{background:#fff;color:#10293a;border:0;padding:0 12px}
 </style>
 <header><div class="wrap">
 <div><h1 id="hd" class="he" lang="he" dir="rtl" style="text-align:left"></h1><div id="gd"></div></div>
@@ -333,9 +333,9 @@ const push=()=>{q=q.then(async()=>{if(!col)return;for(const id of [...new Set(st
 let nt;
 const sync=()=>{if(!nat)return;clearTimeout(nt);nt=setTimeout(()=>{const now=Date.now();nat.schedule(JSON.stringify(alerts(now,now+365*DAY).filter(a=>!S.quiet||!resting(a.t)).slice(0,400).map(a=>({t:a.t,title:a.title,text:a.sub}))))},300)};
 const resting=t=>{const d=dayOf(t);for(let i=d-4;i<=d;i++){const b=block(i,S);if(b&&t>=b.t&&t<b.end)return true}return false};
-const saveS=()=>{store.dirty.push('settings');local();push();sync()};
-const saveI=it=>{const i=items.findIndex(x=>x.id===it.id);i<0?items.push(it):items[i]=it;store.del=store.del.filter(x=>x!==it.id);store.dirty.push(it.id);local();push();sync()};
-const delI=id=>{items=items.filter(x=>x.id!==id);store.dirty=store.dirty.filter(x=>x!==id);store.del.push(id);local();push();sync()};
+const saveS=()=>{store.dirty.push('settings');local();push();sync();setTimeout(tell)};
+const saveI=it=>{const i=items.findIndex(x=>x.id===it.id);i<0?items.push(it):items[i]=it;store.del=store.del.filter(x=>x!==it.id);store.dirty.push(it.id);local();push();sync();setTimeout(tell)};
+const delI=id=>{items=items.filter(x=>x.id!==id);store.dirty=store.dirty.filter(x=>x!==id);store.del.push(id);local();push();sync();setTimeout(tell)};
 
 /* time zone helpers */
 const fC={};const fmt=(o,tz=S.tz)=>fC[tz+JSON.stringify(o)]??=new Intl.DateTimeFormat('en-US',{timeZone:tz,...o});
@@ -429,12 +429,20 @@ const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck
 /* iPhone web app: reminders go into Apple Calendar as a calendar file, only the ones not sent before */
 const ios=!nat&&self.LUACH_WEB&&(/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const REP=['daily','weekly','monthly','yearly'];
-const forPhone=()=>{const now=Date.now(),seen=new Set(),out=[];for(const a of alerts(now,now+365*DAY)){if(S.quiet&&resting(a.t))continue;const rep=a.it&&REP.includes(a.it.rep),id=rep?[a.it.id,a.it.rep,a.it.n,a.it.time,a.it.amt,a.it.unit,a.title].join('|'):a.k+'|'+a.t+'|'+a.title;if(!seen.has(id)){seen.add(id);out.push({id,a})}}return out};
-const unsent=()=>{const d=new Set(store.sent||[]);return forPhone().filter(x=>!d.has(x.id))};
-const iosBox=()=>{const n=unsent().length;return`<p style="margin-top:8px">Add your reminders to Apple Calendar once, and they ring even when Luach is closed.</p>
+const forPhone=()=>{const now=Date.now(),seen=new Set(),out=[];for(const a of alerts(now,now+365*DAY)){if(S.quiet&&resting(a.t))continue;const rep=a.it&&REP.includes(a.it.rep),id=rep?[a.it.id,a.it.rep,a.it.n,a.it.time,a.it.amt,a.it.unit,a.title].join('|'):a.k+'|'+a.t+'|'+a.title;if(!seen.has(id)){seen.add(id);out.push({id,a,rep})}}return out};
+const unsent=()=>{const d=new Set((store.sent||[]).map(x=>x.id));return forPhone().filter(x=>!d.has(x.id))};
+/* reminders already in Apple Calendar that were since deleted or changed here: only the person can remove those */
+const stale=()=>{if(!ios||!store.sent?.length)return[];const now=Date.now(),d=new Set(forPhone().map(x=>x.id));return store.sent.filter(x=>(x.rep||x.t>now)&&!d.has(x.id)&&!items.some(i=>x.id.startsWith(i.id+i.n+'|')&&(i.done||[]).includes(i.n)))};
+const openCal=(t,l)=>`<a class="btn" href="calshow:${Math.floor(Math.max(t,Date.now())/1e3)-978307200}">${l}</a>`;
+let was=0;
+const tell=()=>{if(!ios)return;const x=stale(),more=x.length>was;was=x.length;if(!more)return;const one=x[x.length-1];
+ say(x.length===1?`<b>Delete it in Apple Calendar too</b><br><span style="font-size:14px">The old "${esc(one.title)}" is still there and will ring.</span>`:`<b>${x.length} old reminders are still in Apple Calendar</b><br><span style="font-size:14px">They will ring until you delete them there. The list is under Reminders.</span>`,`<div style="display:grid;gap:6px">${openCal(one.t,'Open Calendar')}${undo?'<button data-act="undo">Undo</button>':'<button data-act="ok">OK</button>'}</div>`)};
+const staleBox=()=>{const x=stale();if(!x.length)return'';return`<div class="sp" style="margin-top:12px;padding:12px 14px"><b>Delete ${x.length===1?'this':'these'} in Apple Calendar</b>${x.length>6?`<p style="font-size:14px;margin-top:4px">There are ${x.length} old reminders. If you put them in a calendar of their own, delete that whole calendar in Apple Calendar, then tap below.</p><button style="margin-top:8px" data-act="calall">I deleted them, add all again</button>`
+ :x.map(i=>`<div class="z" style="gap:8px"><span>${esc(i.title)}<small>${i.rep?'Repeats':new Date(i.t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></span><span style="display:flex;gap:6px;flex:none">${openCal(i.t,'Open')}<button data-act="gone" data-v="${esc(i.id)}">Deleted</button></span></div>`).join('')}</div>`};
+const iosBox=()=>{const n=unsent().length;return staleBox()+`<p style="margin-top:8px">Add your reminders to Apple Calendar once, and they ring even when Luach is closed.</p>
  <button class="go" style="margin-top:12px;width:100%" data-act="cal" ${n?'':'disabled'}>${n?`Add ${n} reminder${n===1?'':'s'} to Apple Calendar`:'All reminders have been added'}</button>
  <p class="soft" style="margin-top:8px">When the calendar opens, tap Add All. If you see a list of apps instead, choose Calendar, or save it to Files and open it from there.</p>
- <p class="soft" style="margin-top:8px">It covers the coming year. Tap again after you add or change something, and only what is new is added. If you delete a reminder here, delete it in Apple Calendar too.</p>
+ <p class="soft" style="margin-top:8px">It covers the coming year. Tap again after you add or change something, and only what is new is added. If you delete or change one here, Luach will remind you to delete the old one in Apple Calendar.</p><p class="soft" style="margin-top:8px">Tip: if it asks which calendar to use, choose one of its own, such as a new calendar named Luach. That makes everything easy to clear later.</p>
  ${store.sent?.length?'<button style="margin-top:8px" data-act="calall">Did not work? Add all again</button>':''}`};
 function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','every Yom Tov')}
  <div class="sec"><div class="top"><h3>Extra reminders</h3><button data-act="rule">Add</button></div>${S.rules.length?S.rules.map(r=>`<div class="it"><input type="checkbox" id="on${r.id}" data-act="ron" data-v="${r.id}" ${r.on?'checked':''} aria-label="Reminder on"><div><b>${esc(r.title||'Reminder')}</b><div class="soft">${lead(r)} every ${({both:'Shabbos and Yom Tov',shabbos:'Shabbos',yomtov:'Yom Tov'})[r.kind]}</div></div><button data-act="rule" data-v="${r.id}">Edit</button></div>`).join(''):'<p class="soft">For a second alert, such as 2 days before to order fish.</p>'}</div></div>
@@ -473,7 +481,7 @@ const nid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let downOut=false;const outside=e=>{const b=$('dlg').getBoundingClientRect();return e.target===$('dlg')&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)};
 $('dlg').addEventListener('pointerdown',e=>{downOut=outside(e)});$('dlg').addEventListener('click',e=>{if(downOut&&outside(e))$('dlg').close()});
 $('dlg').addEventListener('input',()=>{if(!form)return;form.v=read();note()});$('dlg').addEventListener('close',()=>{if(!$('dlg').open)form=sheet=null});
-$('dlg').addEventListener('submit',e=>{e.preventDefault();const v=read();if(form.t==='item'){if(!v.title.trim())return;saveI(v);sel=v.n;if(sheet!=null)sheet=v.n}else{const i=S.rules.findIndex(r=>r.id===v.id);S.rules=i<0?[...S.rules,v]:S.rules.map(r=>r.id===v.id?v:r);saveS()}draw();back()});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();const v=read();undo=null;if(form.t==='item'){if(!v.title.trim())return;saveI(v);sel=v.n;if(sheet!=null)sheet=v.n}else{const i=S.rules.findIndex(r=>r.id===v.id);S.rules=i<0?[...S.rules,v]:S.rules.map(r=>r.id===v.id?v:r);saveS()}draw();back()});
 
 /* zip code lookup: the phone app carries the table in zips.js; the web page loads it when first used */
 let table=null;
@@ -512,9 +520,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'ron':S.rules=S.rules.map(r=>r.id===v?{...r,on:b.checked}:r);saveS();break;
  case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
- case'undo':undo?.();undo=null;$('alert').innerHTML='';break;case'ok':$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
+ case'undo':undo?.();undo=null;was=1e9;setTimeout(()=>{was=stale().length});$('alert').innerHTML='';break;case'ok':undo=null;$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
+ case'gone':store.sent=store.sent.filter(i=>i.id!==v);was=stale().length;local();break;
  case'calall':store.sent=[];/* then add everything */
- case'cal':{const x=unsent();if(!x.length)break;const data=ics(x.map(i=>i.a)),name='Luach reminders.ics',done=()=>{store.sent=[...(store.sent||[]),...x.map(i=>i.id)].slice(-600);local();draw()};
+ case'cal':{const x=unsent();if(!x.length)break;const data=ics(x.map(i=>i.a)),name='Luach reminders.ics',done=()=>{store.sent=[...(store.sent||[]),...x.map(i=>({id:i.id,t:i.a.t,title:i.a.title,rep:i.rep}))].slice(-600);was=stale().length;local();draw()};
   if(navigator.standalone){const f=new File([data],name,{type:'text/calendar'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});done()}catch(e){if(e.name!=='AbortError')say('The calendar did not open. Please try again.');draw()}return}}
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));l.download=name;document.body.append(l);l.click();l.remove();done();return}
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
@@ -526,7 +535,7 @@ document.addEventListener('change',e=>{const u=e.target.dataset?.au;if(u){S[u]={
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
  else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
 
-const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}draw();if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync()};
+const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}draw();if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync();was=stale().length};
 const hot=self.claude?.hot;hot?.snapshot(()=>({tab,sel,form,sheet}));hot?.ready?hot.ready(boot):boot(hot?.data);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 /* saved copy that follows you between devices, when signed in */
