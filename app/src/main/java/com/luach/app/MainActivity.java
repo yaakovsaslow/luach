@@ -38,6 +38,12 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
+    /** Coming back to the app, even when it was never closed, opens this month. */
+    @Override protected void onRestart() {
+        super.onRestart();
+        web.evaluateJavascript("window.luachHome&&luachHome()", null);
+    }
+
     private boolean may(String permission) { return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
 
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {

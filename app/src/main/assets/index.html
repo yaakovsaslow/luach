@@ -639,7 +639,7 @@ function show(f){form=f;const v=f.v;$('dlg').innerHTML=f.t==='item'?`<form id="f
  <div class="r2"><label class="f"><span>How long before</span><input id="am" name="amt" type="number" min="1" max="365" step="1" required value="${v.amt}"></label><label class="f"><span>Unit</span><select id="un" name="unit">${units(v.unit)}</select></label></div>
  <div class="chips">${[[18,'minutes'],[30,'minutes'],[1,'hours'],[2,'hours'],[1,'days'],[2,'days']].map(([a,b])=>`<button type="button" data-act="pre" data-v="${a}" data-u="${b}">${a} ${a===1?b.slice(0,-1):b}</button>`).join('')}</div>
  <label class="f"><span>Message</span><input id="ti" name="title" maxlength="80" dir="auto" value="${esc(v.title)}"></label><p class="soft" style="margin-top:10px">Counted back from candle lighting. When Yom Tov follows Shabbos directly, you get one reminder before they both begin.</p>${btns(f)}</form>`;
- if(!$('dlg').open)$('dlg').showModal();note()}
+ if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;note()}
 const btns=f=>`<div class="act">${f.isNew?'':'<button type="button" data-act="del">Delete</button>'}<button type="button" data-act="close">Cancel</button><button class="go">Save</button></div>`;
 const read=()=>{const f=$('fm'),d=Object.fromEntries(new FormData(f)),v={...form.v,...d,amt:Math.max(0,Math.round(+d.amt||0))};if(form.t==='item'){v.rem=!!d.rem;if(d.date)v.n=uniso(d.date);delete v.date}return v};
 function note(){if(form?.t!=='item')return;const v=read();$('hdate').innerHTML=H(hstr(v.n));$('adar').textContent=v.rep==='hyear'&&[12,13].includes(heb(v.n).m)?'In a leap year, a regular Adar date is shown in Adar II. For a yahrzeit, ask your rav which Adar to keep.':''}
@@ -713,9 +713,9 @@ addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
 document.addEventListener('click',e=>{clicks++;if(Date.now()-slid<350&&$('main').contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
  switch(b.dataset.act){
- case'tab':tab=v;if(v==='zmanim')sel=today();scrollTo(0,0);break;
+ case'tab':tab=v;if(v==='zmanim')sel=today();break;
  case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
- case'loc':loc=!loc;break;case'mv':if(canSlide()){if(sl?.done)sl.done();if(startSlide(true)){settle(+v);return}}step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();scrollTo(0,0);break;case'zday':sel=+v;tab='zmanim';$('dlg').close();scrollTo(0,0);break;
+ case'loc':loc=!loc;break;case'mv':if(canSlide()){if(sl?.done)sl.done();if(startSlide(true)){settle(+v);return}}step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();break;case'zday':sel=+v;tab='zmanim';$('dlg').close();break;
  case'add':return show({t:'item',isNew:true,v:{id:nid(),title:'',n:+v,time:b.dataset.h||'',rep:'',rem:true,amt:30,unit:'minutes',notes:'',done:[]}});
  case'edit':return show({t:'item',v:{...items.find(i=>i.id===v)}});
  case'rule':return show(v?{t:'rule',v:{...S.rules.find(r=>r.id===v)}}:{t:'rule',isNew:true,v:{id:nid(),kind:'both',amt:1,unit:'hours',title:'Get ready',on:true}});
@@ -733,7 +733,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));l.download=name;document.body.append(l);l.click();l.remove();done();return}
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
  case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
- draw();if(['view','now','open','mv','tab'].includes(b.dataset.act)&&tab==='cal'&&S.view==='day'&&sel===today())document.querySelector('.nowh')?.scrollIntoView({block:'center'})});
+ draw();if(['view','now','open','mv','tab','zday'].includes(b.dataset.act))scrollTo(0,0)});
 document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();const y=e.target.dataset?.zr;if(y){const f=$('za'+y),o=$('zo'+y),id=e.target.id;S.zr={...S.zr,[y]:{...S.zr[y],on:$('zr'+y).checked,...(f?{amt:+f.value}:{}),...(o?{op:o.value}:{})}};saveS();draw();$(id)?.focus({preventScroll:true});return}const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
  if(k==='city'){if(v==='z')return;loc=false;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
  else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
@@ -741,13 +741,19 @@ document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();cons
  else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
 
 if(navigator.standalone)document.documentElement.classList.add('app');
-const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}draw();if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync();was=stale().length};
+try{history.scrollRestoration='manual'}catch{}
+const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}else S.view='month';draw();scrollTo(0,0);if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync();was=stale().length};
 const hot=self.claude?.hot;hot?.snapshot(()=>({tab,sel,form,sheet}));hot?.ready?hot.ready(boot):boot(hot?.data);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+/* every opening starts at the top of this month, even when the app was only in the background.
+   It is set on leaving, so the old page never flashes, and again on return, for a new day. A form being filled in is kept. */
+const home=()=>{if(form)return;if($('dlg').open)$('dlg').close();sheet=null;from=null;tab='cal';loc=false;sel=today();if(S.view!=='month'){S.view='month';saveS()}draw();scrollTo(0,0)};
+self.luachHome=home;
+document.addEventListener('visibilitychange',()=>{home();if(!document.hidden)tick()});
+addEventListener('pageshow',e=>{if(e.persisted)home()});
 /* saved copy that follows you between devices, when signed in */
 (async()=>{const c=self.claude;if(!c?.use)return;c.use('downloads').then(d=>{dl=d;if(d&&tab==='plan'&&!form)draw()}).catch(()=>{});
  try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;col=db.collection('data/users/'+id);
-  col.onSnapshot(s=>{if(s.metadata?.fromCache)return;const it=[];for(const d of s.docs){if(d.id==='settings'){if(!store.dirty.includes('settings'))S=norm(d.data())}else if(!store.del.includes(d.id)&&!store.dirty.includes(d.id))it.push({...d.data(),id:d.id})}
+  col.onSnapshot(s=>{if(s.metadata?.fromCache)return;const it=[];for(const d of s.docs){if(d.id==='settings'){if(!store.dirty.includes('settings'))S={...norm(d.data()),view:S.view}}else if(!store.del.includes(d.id)&&!store.dirty.includes(d.id))it.push({...d.data(),id:d.id})}
    items=[...it,...items.filter(i=>store.dirty.includes(i.id))];local();push();const a=document.activeElement;if(!form&&!(tab!=='cal'&&a&&/INPUT|SELECT/.test(a.tagName)))draw()},()=>{})}catch{}})();
 }
 </script>
