@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,6 +27,14 @@ public class MainActivity extends Activity {
 
     /** The calendar page calls this with every reminder for the coming year. */
     public class Bridge {
+        /** Matches the phone's top bar to the page: light by day, dark after shkiah. */
+        @JavascriptInterface public void dark(boolean on) {
+            runOnUiThread(() -> {
+                getWindow().setStatusBarColor(on ? 0xFF123A52 : 0xFFBFE4F7);
+                getWindow().getDecorView().setSystemUiVisibility(on ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            });
+        }
+
         @JavascriptInterface public void schedule(String json) { Ringer.replaceAll(getApplicationContext(), json); }
 
         /** A second copy of the planner and settings, kept outside the web view. */
