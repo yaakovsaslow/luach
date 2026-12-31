@@ -21,6 +21,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private int search;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
 
     /** Looks up where the phone is, once, for the minyan search. */
     private void find() {
+        search++;
         boolean fine = may(Manifest.permission.ACCESS_FINE_LOCATION);
         if (!fine && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) { place(null); return; }
         try {
@@ -53,7 +55,7 @@ public class MainActivity extends Activity {
             Location best = null;
             for (String p : m.getProviders(true)) {
                 Location l = m.getLastKnownLocation(p);
-                if (l != null && System.currentTimeMillis() - l.getTime() < 120000 && (best == null || l.getAccuracy() < best.getAccuracy())) best = l;
+                if (l != null && System.currentTimeMillis() - l.getTime() < 300000 && (best == null || l.getAccuracy() < best.getAccuracy())) best = l;
             }
             if (best != null) { place(best); return; }
             boolean asked = false;
@@ -67,7 +69,9 @@ public class MainActivity extends Activity {
                     @Override public void onProviderDisabled(String provider) {}
                 }, Looper.getMainLooper());
             }
-            if (!asked) place(null);
+            if (!asked) { place(null); return; }
+            final int turn = ++search;
+            web.postDelayed(() -> { if (turn == search) place(null); }, 6000); // too slow: the page uses the chosen city
         } catch (RuntimeException e) { place(null); }
     }
 

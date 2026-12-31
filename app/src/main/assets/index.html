@@ -92,7 +92,6 @@ main{padding-block:14px 24px}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
 nav button{flex:1;max-width:200px;border:0;border-radius:0;min-height:60px;font-size:14px;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;background:none;color:var(--soft)}
-#mgo{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:12px;border-radius:10px;text-decoration:none;font-size:17px}#mgo[aria-disabled]{opacity:.55}
 nav button[aria-current=page]{color:var(--red);font-weight:600}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}dialog::backdrop{background:#10293aaa}
 .act{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{font-size:14px;padding:0 12px}
@@ -175,7 +174,7 @@ body>*:not(#print){display:none!important}
 <nav aria-label="Main">
 <button data-act="tab" data-v="cal"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</button>
 <button data-act="tab" data-v="zmanim"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4 10l2 2M20 10l-2 2"/></svg>Zmanim</button>
-<button data-act="minyan"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Minyan</button>
+<button data-act="minyan"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="mlb">Minyan</span></button>
 <button data-act="tab" data-v="plan"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></svg>Reminders</button>
 <button data-act="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
 </nav>
@@ -413,7 +412,7 @@ const iso=n=>new Date(n*DAY).toISOString().slice(0,10), uniso=s=>{const[a,b,c]=s
 const today=()=>dayOf(Date.now());
 const WH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],WE=['Sun','Mon','Tue','Wed','Thu','Fri','Shab'];
 
-const VERSION=21;
+const VERSION=22;
 let tab='cal',sel=today(),form=null;
 const H=(s,t='span',c='')=>`<${t} class="he ${c}" lang="he" dir="rtl">${esc(s)}</${t}>`;
 
@@ -598,21 +597,16 @@ function doPrint(){const o={what:$('pw').value,much:$('pm').value,n:$('pd').valu
  if(ios){try{const f=new File([pagePdf(wide)],name+'.pdf',{type:'application/pdf'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')say('The page did not open. Please try again.')});return}const u=URL.createObjectURL(f);location.href=u;return}catch(e){say('The page could not be made. Please try again.');return}}
  try{if(nat){if(nat.print)nat.print(name,wide);else say('Install the newest Luach to print.')}else if(self.print)self.print();else throw 0}catch{say('Printing did not open. Try it from Luach in Safari or Chrome.')}}
 
-/* Find a minyan: opens GoDaven's own list, already set to the tefillah, the distance and where the phone is */
-const TF=[['shachris','Shacharis'],['mincha','Mincha'],['mariv','Maariv']];
+/* Minyan button: goes straight to GoDaven, set to where the phone is, one mile and the tefillah for this time of day */
 const tefNow=(t=Date.now())=>{const z=zmanim(dayOf(t),S);if(!z){const h=parts(t).hour;return h<4||h>=17?'mariv':h<12?'shachris':'mincha'}return t<z.alos||t>=z.shkia?'mariv':t<z.chatzos?'shachris':'mincha'};
-let mp=null,mtm=0;
-const mUrl=()=>'https://www.godaven.com/search?'+['mode=location','address='+encodeURIComponent(mp.name),'lat='+mp.lat,'lng='+mp.lon,'distance='+$('mmi').value,'tefillah='+$('mtf').value].join('&');
-const mShow=()=>{if(!$('mgo'))return;$('mwh').textContent=mp.msg;const g=$('mgo');if(mp.busy){g.removeAttribute('href');g.setAttribute('aria-disabled','true');g.textContent='Finding you…'}else{g.href=mUrl();g.removeAttribute('aria-disabled');g.textContent='Show the list'}};
-const mSet=(la,lo,acc)=>{if(!mp?.busy)return;clearTimeout(mtm);mp=la==null?{name:S.name,lat:S.lat,lon:S.lon,msg:`Your phone did not share its location, so this searches around ${S.name}. For the closest places, allow location for Luach.`}:{name:'My location',lat:+la.toFixed(4),lon:+lo.toFixed(4),msg:acc>800?'Your phone gave only a rough location, so distances may be off.':'Searching from where you are now.'};mShow()};
-self.luachAt=mSet;
-function openMinyan(){mp={busy:true,name:S.name,lat:S.lat,lon:S.lon,msg:'Checking where you are…'};form=null;sheet=null;$('dlg').innerHTML=`<h2>Find a minyan</h2>
- <div class="r2"><label class="f"><span>Tefillah</span>${sel1('mtf',tefNow(),TF)}</label><label class="f"><span>How far</span>${sel1('mmi','1',[['1','1 mile'],['2','2 miles'],['5','5 miles'],['10','10 miles']])}</label></div>
- <p class="soft" id="mwh" role="status" style="margin-top:14px"></p><a class="go" id="mgo" data-act="mgo" target="_blank" rel="noopener"></a>
- <p class="soft" style="margin-top:12px">Opens GoDaven, closest first. It gets your location for the search. Times there can be out of date, so check with the shul.</p>
- <div class="act"><button data-act="shut">Close</button></div>`;if(!$('dlg').open)$('dlg').showModal();mShow();
- clearTimeout(mtm);mtm=setTimeout(()=>mSet(null),20000);
- if(nat?.locate)nat.locate();else if(!nat&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mSet(p.coords.latitude,p.coords.longitude,p.coords.accuracy),()=>mSet(null),{enableHighAccuracy:true,timeout:15000,maximumAge:120000});else mSet(null)}
+let mBusy=false,mtm=0;
+const mLabel=x=>{$('mlb').textContent=x};
+/* no location (refused, off or slow): search around the city set in Luach */
+const mGo=(la,lo)=>{if(!mBusy)return;mBusy=false;clearTimeout(mtm);mLabel('Minyan');const at=la==null?[S.name,S.lat,S.lon]:['My location',+la.toFixed(4),+lo.toFixed(4)],u=`https://www.godaven.com/search?mode=location&address=${encodeURIComponent(at[0])}&lat=${at[1]}&lng=${at[2]}&distance=1&tefillah=${tefNow()}`;
+ if(!nat)location.href=u;else if(!nat.open)say('Install the newest Luach to find a minyan.');else if(!nat.open(u))say('GoDaven did not open. This phone may have no web browser.')};
+self.luachAt=mGo;
+function goMinyan(){if(mBusy)return;mBusy=true;mLabel('Opening…');clearTimeout(mtm);mtm=setTimeout(()=>mGo(null),45000);
+ if(nat?.locate)nat.locate();else if(!nat&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mGo(p.coords.latitude,p.coords.longitude),()=>mGo(null),{enableHighAccuracy:false,timeout:6000,maximumAge:300000});else mGo(null)}
 
 /* forms */
 const units=u=>['minutes','hours','days'].map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('');
@@ -710,7 +704,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
  case'undo':undo?.();undo=null;was=1e9;setTimeout(()=>{was=stale().length});$('alert').innerHTML='';break;case'ok':undo=null;$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
- case'minyan':return openMinyan();case'mgo':if(!mp||mp.busy){e.preventDefault();return}if(nat){e.preventDefault();if(!nat.open||!nat.open(mUrl()))$('mwh').textContent='This phone did not open the website. It may have no browser.'}return;case'print':return openPrint(v);case'doprint':return doPrint();
+ case'minyan':return goMinyan();case'print':return openPrint(v);case'doprint':return doPrint();
  case'omy':case'omn':S.om={...S.om,on:b.dataset.act==='omy'};S.omAsk=heb(today()).y;$('alert').innerHTML='';saveS();break;
  case'gone':store.sent=store.sent.filter(i=>i.id!==v);was=stale().length;local();break;
  case'calall':store.sent=[];/* then add everything */
@@ -720,7 +714,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
  case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
  draw();if(['view','now','open','mv','tab'].includes(b.dataset.act)&&tab==='cal'&&S.view==='day'&&sel===today())document.querySelector('.nowh')?.scrollIntoView({block:'center'})});
-document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();if(e.target.id==='mtf'||e.target.id==='mmi')return mShow();const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
+document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
  if(k==='city'){if(v==='z')return;loc=false;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
  else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
