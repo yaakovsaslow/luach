@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#bfe4f7">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f2b);--ink:light-dark(#10293a,#eaf5fb);--soft:light-dark(#46667a,#a9c6d6);--line:light-dark(#cbe1ec,#28455a);--wine:light-dark(#1b77ad,#2a7fb3);--wash:light-dark(#edf7fc,#152c3b);--shab:light-dark(#d3f0d4,#1f4a33);--yt:light-dark(#b5dff5,#1f5272);--red:light-dark(#0f5f8f,#8fd0f2);--gold:#c9efcb;--head:light-dark(#bfe4f7,#123a52);--headink:light-dark(#0f2f45,#eaf5fb)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f2b);--ink:light-dark(#10293a,#eaf5fb);--soft:light-dark(#46667a,#a9c6d6);--line:light-dark(#cbe1ec,#28455a);--wine:light-dark(#1b77ad,#2a7fb3);--wash:light-dark(#edf7fc,#152c3b);--shab:light-dark(#d3f0d4,#1f4a33);--yt:light-dark(#b5dff5,#1f5272);--fri:light-dark(#fff2c4,#4d4220);--red:light-dark(#0f5f8f,#8fd0f2);--gold:#c9efcb;--head:light-dark(#bfe4f7,#123a52);--headink:light-dark(#0f2f45,#eaf5fb)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,Heebo,system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
@@ -73,7 +73,7 @@ main{padding-block:14px 24px}
 .z small{display:block;color:var(--soft);font-size:13px;font-family:Rubik,sans-serif;font-weight:400}
 .sp{background:var(--gold);color:#10293a;border-radius:12px;padding:4px 14px;margin-bottom:12px}.sp .z{border-color:#10293a33}.sp .z:last-child{border:0}.sp .z small{color:#2c5240}
 .wk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;background:none}
-.wk.sh{background:var(--shab)}.wk.yt{background:var(--yt)}.wk .k{text-align:center}.wk .k b{display:block;font-size:26px;line-height:1.1}.wk.now .k b{color:var(--red)}
+.wk.sh{background:var(--shab)}.wk.fr{background:var(--fri)}.wk.yt{background:var(--yt)}.wk .k{text-align:center}.wk .k b{display:block;font-size:26px;line-height:1.1}.wk.now .k b{color:var(--red)}
 .wk .he.h{font-size:19px;color:var(--red);line-height:1.2}
 .it{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.it>div{flex:1}.it.done b{text-decoration:line-through;opacity:.6}.it b{font-weight:500;overflow-wrap:anywhere}
 .au{background:var(--wash);border-radius:12px;padding:10px 14px 14px;margin-top:12px}.au b{font-size:18px}
@@ -97,7 +97,7 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:m
 .grid{border:0;gap:5px}.grid i{padding:0;line-height:20px;font-weight:500;font-size:14px}
 .c{border:1px solid var(--line);border-radius:12px;background:var(--bg);align-items:center;text-align:center;gap:0;padding:3px 2px}
 .c.sh{border-color:light-dark(#a9dcac,#33694a)}.c.yt{border-color:light-dark(#86c6e8,#3678a0)}
-.c.out{opacity:.4}.c.sel{box-shadow:none}
+.c.fr{background:var(--fri);border-color:light-dark(#ecd588,#7a6930)}.c.out{opacity:.4}.c.sel{box-shadow:none}
 .c .hb{font-size:22px;line-height:1.1}.c .gr{font-size:18px;line-height:1.15;font-weight:600}
 .c em{font-size:16px;line-height:1.12;overflow-wrap:normal}.c em.lg{font-size:13.5px}.c small{margin:0;font-size:13.5px;line-height:1.15;text-align:center}
 .c.now{background:light-dark(#1b77ad,#8fd0f2);border-color:light-dark(#1b77ad,#8fd0f2);color:light-dark(#fff,#0d1f2b)}.c.now em{color:inherit}.c.now .d{background:currentColor}
@@ -125,6 +125,10 @@ body.mon{padding-bottom:47px}.mon nav button{min-height:46px;font-size:13px;gap:
 .mon .ev.t em{font-size:13px;line-height:1}.mon .ev.t em.lg{font-size:12px}
 }
 .mon .ev.u em,.mon .ev.u em.lg{font-size:12px;line-height:1}.mon .ev.one em~em{display:none}
+/* sliding between months and years */
+@media(max-width:599px) and (min-height:420px){.mon{overscroll-behavior:none}.mon main{touch-action:none}}
+.go-u .grid,.go-u h2{animation:gu .2s ease-out}.go-d .grid,.go-d h2{animation:gd .2s ease-out}.go-l .grid,.go-l h2{animation:gl .2s ease-out}.go-r .grid,.go-r h2{animation:gr .2s ease-out}
+@keyframes gu{from{transform:translateY(40px);opacity:.2}}@keyframes gd{from{transform:translateY(-40px);opacity:.2}}@keyframes gl{from{transform:translateX(50px);opacity:.2}}@keyframes gr{from{transform:translateX(-50px);opacity:.2}}
 /* phones with a swipe bar or notch */
 nav{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(18px,env(safe-area-inset-top))}
 @media(max-width:599px) and (min-height:420px){.mon header{padding-top:max(6px,env(safe-area-inset-top))}body.mon{padding-bottom:calc(55px + env(safe-area-inset-bottom))}}
@@ -402,7 +406,7 @@ function head(){const now=Date.now(),t=today(),z=zmanim(t,S),nite=z&&now>z.shkia
  if(b&&b.t>now&&b.n!==t)b=null;$('next').style.display=b?'':'none';
  $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br><span class="pl">${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br><span class="pl">${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.end)}</b>`):''}
 const seg=(act,v,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([a,b])=>`<button data-act="${act}" data-v="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div>`;
-const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':'')+(n===today()?' now':'');
+const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':dow(n)===5?' fr':'')+(n===today()?' now':'');
 function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');return x?tm(x[0]).replace(/ [AP]M/,''):''}
 function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',all=hol(n).filter(x=>x.s!=='מברכים'),ho=all.some(x=>x.k!=='s')?all.filter(x=>x.k!=='s'):all,p=parsha(n),l=lit(n);
  const nm=x=>x.k==='rc'?'ר״ח':x.k==='ch'&&x.he!=='הושענא רבה'?'חוה״מ':x.he.startsWith('חנוכה')?'חנוכה':x.he==='עשרה בטבת'?'י׳ טבת':x.he==='ט״ו בשבט'?'ט״ו שבט':x.s;
@@ -471,6 +475,7 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
  <section><h2>Times</h2><label class="f"><span>Light candles before sunset</span><select id="cl" data-ch="cl">${[15,18,20,22,24,30,40].map(x=>`<option value="${x}" ${x===+S.cl?'selected':''}>${x} minutes</option>`).join('')}</select></label>
  <label class="f"><span>Shabbos and Yom Tov end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
+ <div class="sec"><h2>Moving around the month</h2><p style="margin-top:6px">Slide up for the next month and down for the one before. Slide left for next year and right for last year.</p></div>
  <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':/iPhone|iPad/.test(navigator.userAgent)?'In Safari, tap the Share button, then "Add to Home Screen", then "Add".':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
  <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p>`}
 let dl=null;const canSave=()=>dl||self===top;
@@ -526,6 +531,14 @@ function tick(){const now=Date.now(),t=today(),hz=holy(t)||holy(t-1),z=zmanim(t,
  const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;const typing=/INPUT|SELECT/.test(document.activeElement?.tagName);if(!form&&(tab==='zmanim'||tab==='cal'&&S.view==='day'&&sel===t)&&!typing||nd&&!form&&tab!=='set')draw()}}
 
 const step=d=>{if(tab==='cal'&&S.view==='month'){if(S.mode==='he'){const h=heb(sel),a=h2n(h.y,h.m,1),t=d>0?a+mlen(h.y,h.m):a-1,x=heb(t);sel=h2n(x.y,x.m,Math.min(h.d,mlen(x.y,x.m)))}else{const g=ymd(sel),l=ymd(dn(g[0],g[1]+d+1,0))[2];sel=dn(g[0],g[1]+d,Math.min(g[2],l))}}else sel+=d*(tab==='cal'&&S.view==='week'?7:1)};
+/* month view: slide up or down for the month, side to side for the year */
+const year=d=>{if(S.mode==='he'){const h=heb(sel),y=h.y+d,m=h.m===13&&!leap(y)?12:h.m===12&&!leap(h.y)&&leap(y)?13:h.m;sel=h2n(y,m,Math.min(h.d,mlen(y,m)))}else{const g=ymd(sel);sel=dn(g[0]+d,g[1],Math.min(g[2],ymd(dn(g[0]+d,g[1]+1,0))[2]))}};
+let from=null,slid=0;
+$('main').addEventListener('pointerdown',e=>{from=e.isPrimary&&document.body.classList.contains('mon')&&getComputedStyle($('main')).touchAction==='none'?{x:e.clientX,y:e.clientY,id:e.pointerId}:null});
+addEventListener('pointercancel',()=>from=null);
+addEventListener('pointerup',e=>{if(!from||e.pointerId!==from.id)return;const x=e.clientX-from.x,y=e.clientY-from.y,ax=Math.abs(x),ay=Math.abs(y);from=null;if(Math.max(ax,ay)<40||Math.max(ax,ay)<1.3*Math.min(ax,ay)){if(Math.max(ax,ay)>=20)slid=Date.now();return}
+ slid=Date.now();const up=ay>ax;up?step(y<0?1:-1):year(x<0?1:-1);draw();const m=$('main');m.classList.remove('go-u','go-d','go-l','go-r');void m.offsetWidth;m.classList.add('go-'+(up?(y<0?'u':'d'):(x<0?'l':'r')))});
+document.addEventListener('click',e=>{if(Date.now()-slid<350&&$('main').contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
  switch(b.dataset.act){
  case'tab':tab=v;if(v==='zmanim')sel=today();scrollTo(0,0);break;
