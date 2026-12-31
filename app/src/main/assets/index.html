@@ -148,6 +148,19 @@ nav{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(18px,env(s
 .mon .ev.dot em{display:none}.mon .ev.dot::after{content:'•';text-align:center;line-height:.8;font-size:15px;color:var(--red)}.mon .now .ev.dot::after{color:inherit}
 @media(max-width:340px){.mon .bar button{font-size:14px;padding:0 2px}.mon .ev em,.mon .ev em.lg{letter-spacing:-.2px}}
 @media(max-width:599px) and (min-height:420px) and (max-height:510px){.mon .c .hb{font-size:15px;line-height:.95}.mon .c .gr{font-size:13px;line-height:.95}.mon .ev.u em,.mon .ev.u em.lg{font-size:11.5px;line-height:.98}}
+#print{display:none}
+@media print{
+html,body{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;padding:0!important;margin:0!important;background:#fff!important;color:#000!important;color-scheme:light!important}
+body>*:not(#print){display:none!important}
+#print{display:block;color:#000;font:10.5pt/1.3 Rubik,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print h1{font-size:19pt;line-height:1.15;margin:0;display:flex;justify-content:space-between;gap:12pt}#print h1+p{margin:2pt 0 8pt;color:#333}
+#print table{width:100%;border-collapse:collapse}#print th,#print td{border:.6pt solid #8aa3b1;padding:3pt 4pt;vertical-align:top;text-align:start;font-weight:400}#print th{background:#dcf0fa;font-weight:600}
+#print tr{break-inside:avoid}#print .p-s{background:#dff3e0}#print .p-y{background:#cfe9f7}#print .p-f{background:#fff6d8}#print .p-o{color:#999}
+#print .p-m{table-layout:fixed}#print .p-m th{text-align:center}#print .p-m td{height:66pt;font-size:9pt;line-height:1.2}#print .p-six td{height:55pt}#print .p-m .p-t{display:flex;justify-content:space-between;font-size:14pt;font-weight:600}
+#print .p-z{font-size:8pt;line-height:1.15;font-variant-numeric:tabular-nums}#print .p-z th{font-size:7.5pt;vertical-align:bottom;text-align:center;padding:2pt}#print .p-z td{padding:1.9pt 2pt;text-align:center;white-space:nowrap}#print .p-z td:first-child{text-align:start}#print .p-z td.p-sp{white-space:normal;text-align:start}
+#print .p-d td{font-size:12.5pt;padding:5pt 7pt}#print .p-d td:last-child{text-align:end;font-weight:600;white-space:nowrap}#print .p-h td{height:23pt}#print .p-h td:first-child{width:62pt;color:#444}
+#print footer{margin-top:6pt;font-size:8pt;color:#555}
+}
 </style>
 <main class="wrap" id="main"></main>
 <nav aria-label="Main">
@@ -157,6 +170,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(18px,env(s
 <button data-act="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
 </nav>
 <dialog id="dlg"></dialog>
+<div id="print" aria-hidden="true"></div>
 
 <script id="core">
 /* ---- Calendar maths. Days are whole numbers counted from 1 Jan 1970. ---- */
@@ -426,9 +440,9 @@ const look=z=>{const now=Date.now(),l=S.look==='sun'?(z&&(now<z.netz||now>=z.shk
 function head(){const now=Date.now(),t=today(),z=zmanim(t,S),nite=z&&now>z.shkia;look(z);const oc=omer(nite?t+1:t);$('hd').innerHTML=esc((nite?'אור ל':'')+hstr(nite?t+1:t))+(oc?` <small>${gem(oc)} לעומר</small>`:'');$('gd').textContent=long(t);
  let s=t+mod(6-dow(t),7),p=parsha(s);const y=hol(s).find(x=>x.k==='yt'||x.k==='ch');$('par').textContent=p?'פרשת '+ph(p):y?y.s:'';
  let b=null;for(let n=t-3;n<t+9&&!b;n++){const x=block(n,S);if(x&&x.end>now)b=x}
- /* candle lighting shows only on Erev Shabbos and Erev Yom Tov; the ending time shows once they begin */
- if(b&&b.t>now&&b.n!==t)b=null;$('next').style.display=b?'':'none';
- $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br><span class="pl">${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br><span class="pl">${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.end)}</b>`):''}
+ /* on Erev Shabbos and Erev Yom Tov until shkiah: candle lighting and when it ends. Nothing once it has begun. */
+ if(b&&!(b.n===t&&z&&now<z.shkia))b=null;$('next').style.display=b?'':'none';
+ $('next').innerHTML=b?`<span>Candles <b>${tm(b.t)}</b></span><span>${b.sh&&!b.yt?'Shabbos ends':b.e-b.n>1?'Ends '+(dow(b.e)===6?'Shabbos':gf(b.e,{weekday:'short'})):'Yom Tov ends'} <b>${tm(b.end)}</b></span>`:''}
 const seg=(act,v,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([a,b])=>`<button data-act="${act}" data-v="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div>`;
 const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':dow(n)===5?' fr':'')+(n===today()?' now':'');
 function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');return x?tm(x[0]).replace(/ [AP]M/,''):''}
@@ -449,7 +463,7 @@ const hr=h=>S.h24?`${h}:00`:`${h%12||12} ${h<12?'AM':'PM'}`;
 function slots(n){const nowH=n===today()?parts(Date.now()).hour:-1,its=on_(n),sp=special(n,S).map(x=>({h:parts(x[0]).hour,x})),used=new Set([...its.filter(i=>i.time).map(i=>+i.time.slice(0,2)),...sp.map(x=>x.h),nowH]);
  const row=(l,h,list,tg)=>`<div class="slot${h&&+h.slice(0,2)===nowH?' nowh':''}" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button>${h&&+h.slice(0,2)===nowH?`<div class="line" style="top:${(parts(Date.now()).minute/60*100).toFixed(1)}%"><span>${tm(Date.now())}</span></div>`:''}<div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
  let o=row('Any time','',its.filter(i=>!i.time),'');for(let h=0;h<24;h++)if(h>5||used.has(h))o+=row(hr(h),String(h).padStart(2,'0')+':00',its.filter(i=>i.time&&+i.time.slice(0,2)===h),sp.filter(x=>x.h===h).map(({x})=>`<span class="tg">${S.zl==='he'?H(x[2]):esc(x[1])} ${tm(x[0])}</span> `).join(''));
- return`<p class="soft" style="margin:16px 0 8px">Tap a time slot to plan something. <button data-act="zday" data-v="${n}" style="margin-inline-start:8px">This day's zmanim</button></p>${o}`}
+ return`<p class="soft" style="margin:16px 0 8px">Tap a time slot to plan something. <button data-act="zday" data-v="${n}" style="margin-inline-start:8px">This day's zmanim</button> <button data-act="print" data-v="cal">Print</button></p>${o}`}
 let sheet=null;
 const openSheet=n=>{sheet=n;form=null;$('dlg').innerHTML=dayBox(n);if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 const back=()=>{if(sheet!=null)openSheet(sheet);else $('dlg').close()};
@@ -469,10 +483,10 @@ function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
  if(S.view==='month')return bar+nav(monthName(sel),'month')+`<div class="cal two">${monthGrid(sel)}<p class="soft">Tap a day to open its planner.</p></div>`;
  if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
    c+=`<button class="wk${cls(n)}" ${he?'dir="rtl"':''} data-act="pick" data-v="${n}"><span class="k">${he?`<span class="he">${WH[dow(n)]}</span><b class="he">${gl(hh.d)}</b><span class="soft">${gf(n,{month:'short',day:'numeric'})}</span>`:`${gf(n,{weekday:'short'})}<b>${gg[2]}</b><span class="soft he">${gl(hh.d)} ${mh(hh.y,hh.m)}</span>`}</span><span>${hol(n).map(x=>H(x.he,'div','h')).join('')}${n===b&&p?H('פרשת '+ph(p),'div','h'):''}${omer(n)?H(gem(omer(n))+' לעומר','div'):''}${sp.map(s=>`<div>${S.zl==='he'?H(s[2]):esc(s[1])} <b dir="ltr">${tm(s[0])}</b></div>`).join('')}${on_(n).map(i=>`<div dir="auto">${i.time?tm(wall(n,i.time))+' ':''}${esc(i.title)}</div>`).join('')}<span class="soft" dir="ltr">Sunrise ${tm(zmanim(n,S)?.netz)}, sunset ${tm(zmanim(n,S)?.shkia)}</span></span></button>`}
-  return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p>'}
+  return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p><button style="margin-top:10px" data-act="print" data-v="cal">Print</button>'}
  return bar+nav(he?H(hstr(sel)):gf(sel,{month:'long',day:'numeric'}),'day')+dayBox(sel,true)}
 let loc=false;
-function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}</div><button class="loc" data-act="loc" aria-expanded="${loc}"><span>${esc(S.name)}</span><span class="soft">${loc?'Close':'Change location'}</span></button>${loc?`<div class="au" style="margin:0 0 12px">${zipBox('zipz')}<label class="f" style="margin:0"><span>Or a city</span><select id="cityz" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${!S.zip&&!CITY.some(c=>c.name===S.name)?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`:''}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
+function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}</div><button class="loc" data-act="print" data-v="zman"><span>Print zmanim</span><span class="soft">Day, week or month</span></button><button class="loc" data-act="loc" aria-expanded="${loc}"><span>${esc(S.name)}</span><span class="soft">${loc?'Close':'Change location'}</span></button>${loc?`<div class="au" style="margin:0 0 12px">${zipBox('zipz')}<label class="f" style="margin:0"><span>Or a city</span><select id="cityz" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${!S.zip&&!CITY.some(c=>c.name===S.name)?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`:''}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
 const nextUp=k=>{if(!S[k].on)return'Off';const x=alerts(Date.now(),Date.now()+(k==='om'?380:240)*DAY).find(a=>a.rule?.id===k);return x?k==='om'?`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)}`:`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)} (${x.nm}, candles ${tm(x.st)})`:''};
 const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b><span class="soft">${every}</span></label>
  <div class="r2"><input id="${k}amt" data-au="${k}" data-f="amt" type="number" min="1" max="365" value="${v.amt}" aria-label="${name}: how long before"><select id="${k}unit" data-au="${k}" data-f="unit" aria-label="${name}: unit">${units(v.unit)}</select></div>
@@ -508,6 +522,7 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
  <label class="f"><span>Shabbos and Yom Tov end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="f"><span>Colors</span><select id="look" data-ch="look">${[['sun','Light by day, dark after shkiah'],['light','Always light'],['dark','Always dark']].map(([a,b])=>`<option value="${a}" ${a===S.look?'selected':''}>${b}</option>`).join('')}</select></label>
  <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
+ <div class="sec"><h2>Print</h2><p style="margin-top:6px">Print the calendar or the zmanim for a day, a week or a month.</p><button style="margin-top:10px" data-act="print" data-v="cal">Print</button></div>
  <div class="sec"><h2>Moving around the month</h2><p style="margin-top:6px">Slide up for the next month and down for the one before. The month moves with your finger. Slide left for next year and right for last year.</p></div>
  <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':/iPhone|iPad/.test(navigator.userAgent)?'In Safari, tap the Share button, then "Add to Home Screen", then "Add".':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
  <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p>`}
@@ -517,6 +532,37 @@ let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy
 const fit=(list=document.querySelectorAll('.ev'))=>{let L=[...list].filter(e=>e.childElementCount);for(const e of L)e.classList.remove('t','u','one','dot');for(const k of['t','u','one','dot']){L=L.filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth);if(!L.length)return;for(const e of L)e.classList.add(k)}};
 addEventListener('resize',()=>{fit();ready={};prepare()});document.fonts?.ready.then(()=>{fit();ready={};prepare()});
 function paint(){if(sl){clearTimeout(sl.tm);sl=null}ready={};prepare();document.body.classList.toggle('mon',tab==='cal'&&S.view==='month');head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));fit();if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
+
+/* printing */
+const hx=(t,c='')=>H(t,'span',c),bare=t=>tm(t).replace(/ [AP]M/,''),tint=n=>isYT(n)?'p-y':dow(n)===6?'p-s':dow(n)===5?'p-f':'';
+const range=(n,much)=>much==='day'?[n,n]:much==='week'?[n-dow(n),n-dow(n)+6]:monthEnds(n);
+const spText=(n,he)=>special(n,S).map(x=>`${he?hx(x[2]):esc(x[1])} <b>${bare(x[0])}</b>`).join('<br>');
+const ZS={alos:'Dawn (alos)',mish:'Tallis, tefillin',netz:'Sunrise',shmaM:'Shema M.A.',shmaG:'Shema Gra',tefM:'Shacharis M.A.',tefG:'Shacharis Gra',chatzos:'Chatzos',minG:'Mincha gedolah',minK:'Mincha ketanah',plag:'Plag',shkia:'Shkiah',tzeis:'Nightfall',rt:'R. Tam'};
+function printPage(o){const[a,b]=range(o.n,o.much),he=S.mode==='he',zh=o.zl==='he',names=n=>hol(n).map(x=>hx(x.he)).concat(parsha(n)?[hx('פרשת '+ph(parsha(n)))]:[],omer(n)?[hx(gem(omer(n))+' לעומר')]:[]).join('<br>'),plans=n=>o.plan?on_(n).map(i=>`• ${i.time?bare(wall(n,i.time))+' ':''}${esc(i.title)}`).join('<br>'):'';
+ const hb=o.much==='day'?hstr(a):heb(a).m===heb(b).m?`${mh(heb(a).y,heb(a).m)} ${gem(heb(a).y)}`:`${mh(heb(a).y,heb(a).m)} – ${mh(heb(b).y,heb(b).m)} ${gem(heb(b).y)}`,
+  en=o.much==='day'?long(a):o.much==='week'?`${gf(a,{month:'long',day:'numeric'})} – ${gf(b,{month:'long',day:'numeric',year:'numeric'})}`:he?`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric',year:'numeric'})}`:gf(a,{month:'long',year:'numeric'});
+ let c='';
+ if(o.what==='cal'){
+  if(o.much==='month'){const x=a-dow(a),y=b+6-dow(b);let q='';for(let n=x;n<=y;n++){const out=n<a||n>b;q+=`${dow(n)===0?'<tr>':''}<td class="${out?'p-o':tint(n)}"><div class="p-t">${hx(gl(heb(n).d))}<span>${ymd(n)[2]}</span></div>${out?'':[names(n),spText(n),plans(n)].filter(Boolean).join('<br>')}</td>${dow(n)===6?'</tr>':''}`}
+   c=`<table class="p-m${(y-x+1)/7>5?' p-six':''}" dir="${he?'rtl':'ltr'}"><tr>${(he?WH.map(w=>hx(w)):['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Shabbos']).map(w=>`<th>${w}</th>`).join('')}</tr>${q}</table>`}
+  else if(o.much==='week'){let q='';for(let n=a;n<=b;n++)q+=`<tr class="${tint(n)}" style="height:74pt"><td style="width:19%"><b style="font-size:13pt">${dow(n)===6?'Shabbos':gf(n,{weekday:'long'})}</b><br>${gf(n,{month:'long',day:'numeric'})}<br>${hx(`${gem(heb(n).d)} ${mh(heb(n).y,heb(n).m)}`)}</td><td style="width:31%">${[names(n),spText(n)].filter(Boolean).join('<br>')}</td><td>${plans(n)}</td></tr>`;c=`<table><tr><th>Day</th><th>Today</th><th>Plans</th></tr>${q}</table>`}
+  else{const its=on_(a);let q='';for(let h=6;h<23;h++)q+=`<tr><td>${hr(h)}</td><td>${o.plan?its.filter(i=>i.time&&(+i.time.slice(0,2)===h||h===6&&+i.time.slice(0,2)<6||h===22&&+i.time.slice(0,2)>22)).map(i=>`${tm(wall(a,i.time))} ${esc(i.title)}`).join('<br>'):''}</td></tr>`;
+   c=`<p>${[names(a),spText(a)].filter(Boolean).join('<br>')}</p>${o.plan&&its.some(i=>!i.time)?`<p>${its.filter(i=>!i.time).map(i=>'• '+esc(i.title)).join('<br>')}</p>`:''}<table class="p-h">${q}</table>`}
+ }else if(o.much==='day'){const z=zmanim(a,S);c=z?`<table class="p-d" dir="${zh?'rtl':'ltr'}">${special(a,S).map(x=>`<tr class="p-s"><td>${zh?hx(x[2]):esc(x[1])}</td><td dir="ltr">${tm(x[0])}</td></tr>`).join('')}${ZL.map(([k,e,h])=>`<tr><td>${zh?hx(h):e}</td><td dir="ltr">${tm(z[k])}</td></tr>`).join('')}</table>`:'<p>No sunrise or sunset here on this date.</p>'}
+ else{let q='';for(let n=a;n<=b;n++){const z=zmanim(n,S)||{};q+=`<tr class="${tint(n)}"><td>${dow(n)===6?'Shab':gf(n,{weekday:'short'})} ${ymd(n)[1]}/${ymd(n)[2]} ${hx(gl(heb(n).d))}</td>${ZL.map(([k])=>`<td dir="ltr">${bare(z[k])}</td>`).join('')}<td class="p-sp">${spText(n,zh)}</td></tr>`}
+  c=`<table class="p-z" dir="${zh?'rtl':'ltr'}"><tr><th>${zh?hx('יום'):'Day'}</th>${ZL.map(([k,,h])=>`<th>${zh?hx(h):ZS[k]}</th>`).join('')}<th>${zh?hx('זמנים נוספים'):'Also today'}</th></tr>${q}</table>`}
+ return`<h1><span>${o.what==='zman'?(zh?hx('זמנים')+' ':'Zmanim, '):''}${en}</span>${hx(hb)}</h1><p>${esc(S.name)}</p>${c}<footer>${o.what==='zman'||o.much!=='day'?`Times for ${esc(S.name)}, sea level. Candle lighting ${S.cl} minutes before sunset. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.`:''}</footer>`}
+let po=null;
+const sel1=(id,v,o)=>`<select id="${id}">${o.map(([a,b])=>`<option value="${a}" ${a===v?'selected':''}>${b}</option>`).join('')}</select>`;
+function openPrint(what){po={what,much:what==='cal'?S.view:'day'};form=null;sheet=null;$('dlg').innerHTML=`<h2>Print</h2>
+ <label class="f"><span>What</span>${sel1('pw',po.what,[['cal','Calendar'],['zman','Zmanim']])}</label><label class="f"><span>How much</span>${sel1('pm',po.much,[['day','One day'],['week','One week'],['month','One month']])}</label>
+ <label class="f"><span>Starting from the day, week or month of</span><input id="pd" type="date" value="${iso(sel)}"></label>
+ <label class="f" id="pzl"><span>Zmanim in</span>${sel1('pz',S.zl,[['en','English'],['he','Hebrew']])}</label><label class="ck" id="ppl"><input type="checkbox" id="pp" checked>Include my planner</label>
+ <div class="act"><button data-act="shut">Cancel</button><button class="go" data-act="doprint">Print</button></div>`;if(!$('dlg').open)$('dlg').showModal();pshow()}
+const pshow=()=>{if(!$('pw'))return;const z=$('pw').value==='zman';$('pzl').style.display=z?'':'none';$('ppl').style.display=z?'none':''};
+function doPrint(){const o={what:$('pw').value,much:$('pm').value,n:$('pd').value?uniso($('pd').value):sel,zl:$('pz').value,plan:$('pp').checked},wide=o.what==='cal'?o.much==='month':o.much!=='day';
+ $('print').innerHTML=`<style>@page{size:${wide?'landscape':'portrait'};margin:10mm}</style>`+printPage(o);$('dlg').close();const name=`Luach ${o.what==='cal'?'calendar':'zmanim'}`;
+ try{if(nat){if(nat.print)nat.print(name,wide);else say('Install the newest Luach to print.')}else if(self.print)self.print();else throw 0}catch{say('Printing did not open. Try it from Luach in Safari or Chrome.')}}
 
 /* forms */
 const units=u=>['minutes','hours','days'].map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('');
@@ -614,6 +660,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
  case'undo':undo?.();undo=null;was=1e9;setTimeout(()=>{was=stale().length});$('alert').innerHTML='';break;case'ok':undo=null;$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
+ case'print':return openPrint(v);case'doprint':return doPrint();
  case'omy':case'omn':S.om={...S.om,on:b.dataset.act==='omy'};S.omAsk=heb(today()).y;$('alert').innerHTML='';saveS();break;
  case'gone':store.sent=store.sent.filter(i=>i.id!==v);was=stale().length;local();break;
  case'calall':store.sent=[];/* then add everything */
@@ -623,7 +670,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
  case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
  draw();if(['view','now','open','mv','tab'].includes(b.dataset.act)&&tab==='cal'&&S.view==='day'&&sel===today())document.querySelector('.nowh')?.scrollIntoView({block:'center'})});
-document.addEventListener('change',e=>{const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
+document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
  if(k==='city'){if(v==='z')return;loc=false;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
  else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
  else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}

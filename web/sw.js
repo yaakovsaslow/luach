@@ -1,5 +1,5 @@
 // Keeps a copy on the phone so the calendar opens without internet. Online, the newest version is used.
-const C = 'luach-10', FILES = ['./', 'zips.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const C = 'luach-11', FILES = ['./', 'zips.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
