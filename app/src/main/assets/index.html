@@ -368,8 +368,8 @@ function alerts(from,to){const out=[],a=dayOf(from)-1,b=dayOf(to),far=Math.ceil(
    if(t>=from&&t<to)out.push({k:r.id+n,t,st:bl.t,nm:bl.name,title:r.id==='es'||r.id==='ey'?`Erev ${bl.name}${r.msg?': '+r.msg:''}`:`${r.title||'Reminder'}: ${bl.name}`,sub:`Candle lighting ${gf(n,{weekday:'short',month:'short',day:'numeric'})}, ${tm(bl.t)}${mv?'. Moved earlier so it is not on Shabbos or Yom Tov':''}`,rule:r})}
  }return out.sort((x,y)=>x.t-y.t)}
 const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
-function ics(){const now=Date.now(),e=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hebrew English luach//EN','CALSCALE:GREGORIAN'];
- const seen=new Set();for(const a of alerts(now,now+365*DAY)){let rr='',dt=['DTSTART:'+stamp(a.t),'DTEND:'+stamp(a.t+5*MIN)],uid=a.k;
+function ics(list){const now=Date.now(),e=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hebrew English luach//EN','CALSCALE:GREGORIAN'];
+ const seen=new Set();for(const a of list||alerts(now,now+365*DAY)){let rr='',dt=['DTSTART:'+stamp(a.t),'DTEND:'+stamp(a.t+5*MIN)],uid=a.k;
   if(a.it&&['daily','weekly','monthly','yearly'].includes(a.it.rep)){if(seen.has(a.it.id))continue;seen.add(a.it.id);const f=t=>stamp(t+off(t)).replace('Z','');dt=['DTSTART:'+f(a.t),'DTEND:'+f(a.t+5*MIN)];uid=a.it.id;
    rr='RRULE:FREQ='+a.it.rep.toUpperCase()}
   L.push('BEGIN:VEVENT','UID:'+uid+'@luach','DTSTAMP:'+stamp(now),...dt,...(rr?[rr]:[]),'SUMMARY:'+e(a.title),'DESCRIPTION:'+e(rr?'':a.sub),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(a.title),'TRIGGER:PT0S','END:VALARM','END:VEVENT')}
@@ -426,24 +426,16 @@ const nextUp=k=>{if(!S[k].on)return'Off';const x=alerts(Date.now(),Date.now()+24
 const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b><span class="soft">${every}</span></label>
  <div class="r2"><input id="${k}amt" data-au="${k}" data-f="amt" type="number" min="1" max="365" value="${v.amt}" aria-label="${name}: how long before"><select id="${k}unit" data-au="${k}" data-f="unit" aria-label="${name}: unit">${units(v.unit)}</select></div>
  <p style="margin-top:8px">before candle lighting</p><label class="f" style="margin:10px 0 8px"><span>What should it remind you to do?</span><textarea id="${k}msg" data-au="${k}" data-f="msg" rows="2" maxlength="200" dir="auto" placeholder="${k==='es'?'Turn on the hot plate, set the timers':'Make eruv tavshilin, light a yahrzeit candle'}">${esc(v.msg||'')}</textarea></label><p class="soft" id="${k}nx">${esc(nextUp(k))}</p></div>`};
-/* iPhone web app: a shortcut named Luach, made once by the user, turns each line of text into an Apple reminder */
+/* iPhone web app: reminders go into Apple Calendar as a calendar file, only the ones not sent before */
 const ios=!nat&&self.LUACH_WEB&&(/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-const forPhone=()=>{const now=Date.now();return alerts(now,now+365*DAY).filter(a=>!S.quiet||!resting(a.t)).slice(0,150).map(a=>({id:a.k+'|'+a.t+'|'+a.title,line:new Date(a.t).toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).replace(/\u202f/g,' ')+'|'+a.title.replace(/[|\r\n]+/g,' ')}))};
+const REP=['daily','weekly','monthly','yearly'];
+const forPhone=()=>{const now=Date.now(),seen=new Set(),out=[];for(const a of alerts(now,now+365*DAY)){if(S.quiet&&resting(a.t))continue;const rep=a.it&&REP.includes(a.it.rep),id=rep?[a.it.id,a.it.rep,a.it.n,a.it.time,a.it.amt,a.it.unit,a.title].join('|'):a.k+'|'+a.t+'|'+a.title;if(!seen.has(id)){seen.add(id);out.push({id,a})}}return out};
 const unsent=()=>{const d=new Set(store.sent||[]);return forPhone().filter(x=>!d.has(x.id))};
-const iosBox=()=>{const n=unsent().length;return`<p style="margin-top:8px">Your reminders can go into Apple's Reminders app, so they ring even when Luach is closed.</p>
- <button class="go" style="margin-top:12px;width:100%" data-act="sc" ${n?'':'disabled'}>${n?`Add ${n} reminder${n===1?'':'s'} to my iPhone`:'All reminders have been sent'}</button>
- <p class="soft" style="margin-top:8px">This sends the coming year, and only what is new since last time. If you change a time or delete something, remove the old one in the Reminders app yourself.</p>
- ${store.sent?.length?'<button style="margin-top:8px" data-act="scall">Start over and send all</button>':''}
- <details class="au"${store.sent?.length?'':' open'}><summary style="font-weight:600;min-height:32px">Set up once, before the first time</summary><ol style="padding-inline-start:22px;margin:8px 0 0;display:grid;gap:10px">
- <li>In the Reminders app, make a list named <b style="font-size:inherit">Luach</b>.</li>
- <li>Open the Shortcuts app, tap <b style="font-size:inherit">+</b>, and name the new shortcut <b style="font-size:inherit">Luach</b>.</li>
- <li>Add <b style="font-size:inherit">Split Text</b>. Set the text to <b style="font-size:inherit">Shortcut Input</b>, split by New Lines.</li>
- <li>Add <b style="font-size:inherit">Repeat with Each</b>. The next four steps go inside it.</li>
- <li>Add <b style="font-size:inherit">Split Text</b>. Set the text to <b style="font-size:inherit">Repeat Item</b>, split by Custom, and type <b style="font-size:inherit">|</b></li>
- <li>Add <b style="font-size:inherit">Get Item from List</b>, set to First Item. This is the time.</li>
- <li>Add <b style="font-size:inherit">Get Item from List</b> again, set to Last Item, from the second Split Text. This is the message.</li>
- <li>Add <b style="font-size:inherit">Add New Reminder</b>. For the reminder, choose the Last Item result. For the list, choose Luach. Turn on Alert, and for the time choose the First Item result.</li>
- <li>Tap Done, come back here and press the button above. Allow it if your iPhone asks.</li></ol></details>`};
+const iosBox=()=>{const n=unsent().length;return`<p style="margin-top:8px">Add your reminders to Apple Calendar once, and they ring even when Luach is closed.</p>
+ <button class="go" style="margin-top:12px;width:100%" data-act="cal" ${n?'':'disabled'}>${n?`Add ${n} reminder${n===1?'':'s'} to Apple Calendar`:'All reminders have been added'}</button>
+ <p class="soft" style="margin-top:8px">When the calendar opens, tap Add All. If you see a list of apps instead, choose Calendar, or save it to Files and open it from there.</p>
+ <p class="soft" style="margin-top:8px">It covers the coming year. Tap again after you add or change something, and only what is new is added. If you delete a reminder here, delete it in Apple Calendar too.</p>
+ ${store.sent?.length?'<button style="margin-top:8px" data-act="calall">Did not work? Add all again</button>':''}`};
 function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','every Yom Tov')}
  <div class="sec"><div class="top"><h3>Extra reminders</h3><button data-act="rule">Add</button></div>${S.rules.length?S.rules.map(r=>`<div class="it"><input type="checkbox" id="on${r.id}" data-act="ron" data-v="${r.id}" ${r.on?'checked':''} aria-label="Reminder on"><div><b>${esc(r.title||'Reminder')}</b><div class="soft">${lead(r)} every ${({both:'Shabbos and Yom Tov',shabbos:'Shabbos',yomtov:'Yom Tov'})[r.kind]}</div></div><button data-act="rule" data-v="${r.id}">Edit</button></div>`).join(''):'<p class="soft">For a second alert, such as 2 days before to order fish.</p>'}</div></div>
  <div><h2>Ringing on this phone</h2>${nat?'<p style="margin-top:8px">Reminders ring with your phone\'s notification sound, even when the app is closed. Open the app at least once a year to keep them going.</p>':ios?iosBox():`<p style="margin-top:8px">This web version rings only while it is open on your screen.</p>${canSave()?'<p style="margin-top:8px">To ring when it is closed, save the reminders once and open the file with the calendar app already on your phone. It covers every Erev Shabbos, Erev Yom Tov and planner reminder for a year.</p><button style="margin-top:12px;width:100%" data-act="ics">Save a year of reminders</button><p class="soft" style="margin-top:8px">Save again if you change the times, your planner or your city.</p>':''}`}</div></div>`}
@@ -521,8 +513,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
  case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
  case'undo':undo?.();undo=null;$('alert').innerHTML='';break;case'ok':$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
- case'scall':store.sent=[];/* then send everything */
- case'sc':{const x=unsent();if(!x.length)break;store.sent=[...(store.sent||[]),...x.map(i=>i.id)].slice(-600);local();location.href='shortcuts://run-shortcut?name=Luach&input=text&text='+encodeURIComponent(x.map(i=>i.line).join('\n'));break}
+ case'calall':store.sent=[];/* then add everything */
+ case'cal':{const x=unsent();if(!x.length)break;const data=ics(x.map(i=>i.a)),name='Luach reminders.ics',done=()=>{store.sent=[...(store.sent||[]),...x.map(i=>i.id)].slice(-600);local();draw()};
+  if(navigator.standalone){const f=new File([data],name,{type:'text/calendar'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});done()}catch(e){if(e.name!=='AbortError')say('The calendar did not open. Please try again.');draw()}return}}
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));l.download=name;document.body.append(l);l.click();l.remove();done();return}
  case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
  case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
  draw();if(['view','now','open','mv','tab'].includes(b.dataset.act)&&tab==='cal'&&S.view==='day'&&sel===today())document.querySelector('.nowh')?.scrollIntoView({block:'center'})});
