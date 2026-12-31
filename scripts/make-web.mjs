@@ -10,6 +10,6 @@ const html = fs.readFileSync(A + 'index.html', 'utf8');
 if (!html.includes('</head>')) throw new Error('No head');
 fs.rmSync('site', { recursive: true, force: true });
 fs.cpSync('web', 'site', { recursive: true });
-fs.writeFileSync('site/index.html', html.replace('</head>', () => head + '</head>'));
+fs.writeFileSync('site/index.html', html.replace('initial-scale=1"', 'initial-scale=1,viewport-fit=cover"').replace('</head>', () => head + '</head>'));
 fs.writeFileSync('site/.nojekyll', '');
 fs.copyFileSync(A + 'zips.js', 'site/zips.js');
