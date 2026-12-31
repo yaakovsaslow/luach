@@ -16,6 +16,7 @@ public class MainActivity extends Activity {
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setTextZoom(100); // the month is sized to fit one screen, so the phone's font setting must not stretch it
         web.setWebViewClient(new WebViewClient());
         web.addJavascriptInterface(new Bridge(), "LuachNative");
         web.setFitsSystemWindows(true);

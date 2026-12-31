@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hebrew English luach</title>
 <meta name="claude:search" content="A Jewish calendar (luach) for phones with month, week and day views, switchable between a right-to-left Hebrew calendar and an English one. Shows Jewish holidays, Rosh Chodesh, the weekly parsha, daily zmanim by zip code or city, and candle lighting, with a planner opened by tapping a day or a time slot, and automatic Erev Shabbos and Erev Yom Tov reminders timed from candle lighting. Pomegranate red header on white, with candle yellow.">
-<meta name="theme-color" content="#7a1733">
+<meta name="theme-color" content="#bfe4f7">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0d14);--ink:light-dark(#2a0f18,#fbeef2);--soft:light-dark(#76525e,#cba5b2);--line:light-dark(#ecd9df,#472531);--wine:#7a1733;--wash:light-dark(#fbf0f3,#2c141e);--shab:light-dark(#fff3cf,#4a3410);--red:light-dark(#9b1c42,#ff9dba);--gold:#ffc83d}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f2b);--ink:light-dark(#10293a,#eaf5fb);--soft:light-dark(#46667a,#a9c6d6);--line:light-dark(#cbe1ec,#28455a);--wine:light-dark(#1b77ad,#2a7fb3);--wash:light-dark(#edf7fc,#152c3b);--shab:light-dark(#d3f0d4,#1f4a33);--yt:light-dark(#b5dff5,#1f5272);--red:light-dark(#0f5f8f,#8fd0f2);--gold:#c9efcb;--head:light-dark(#bfe4f7,#123a52);--headink:light-dark(#0f2f45,#eaf5fb)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,Heebo,system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
@@ -20,7 +20,7 @@ a.go,a.btn{display:inline-flex;align-items:center;justify-content:center;min-hei
 a.btn{border:1px solid var(--line);color:var(--ink)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
-input[type=checkbox]{width:22px;height:22px;accent-color:#b02650;flex:none}
+input[type=checkbox]{width:22px;height:22px;accent-color:#1b77ad;flex:none}
 h2{font-size:20px;line-height:1.2;margin:0}h3{font-size:16px;margin:0}p{margin:0}.soft{color:var(--soft);font-size:14px}
 .wrap{max-width:1080px;margin:auto;padding-inline:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -28,15 +28,15 @@ h2{font-size:20px;line-height:1.2;margin:0}h3{font-size:16px;margin:0}p{margin:0
 </head>
 <body>
 <style>
-header{background:var(--wine);color:#fff;padding-block:18px 16px}
+header{background:var(--head);color:var(--headink);padding-block:18px 16px}
 header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end}
 #hd{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:0}
-#gd{font-size:15px;color:#ffdbe5}
-#par{font-size:20px;color:var(--gold);line-height:1.2}
-#next{grid-column:1/-1;background:#ffffff1c;border:0;color:#fff;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:start;width:100%;font-size:15px}
+#gd{font-size:15px}
+#par{font-size:20px;color:light-dark(#17603a,#b9efc4);line-height:1.2}
+#next{grid-column:1/-1;background:var(--gold);border:0;color:#10293a;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:start;width:100%;font-size:15px}
 #next b{font-size:18px;white-space:nowrap}
-#alert:not(:empty){background:var(--gold);color:#2a0f18;padding-block:12px}
-#alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button{background:#fff;color:#2a0f18;border:0}
+#alert:not(:empty){background:var(--gold);color:#10293a;padding-block:12px}
+#alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button{background:#fff;color:#10293a;border:0}
 </style>
 <header><div class="wrap">
 <div><h1 id="hd" class="he" lang="he" dir="rtl" style="text-align:left"></h1><div id="gd"></div></div>
@@ -56,13 +56,13 @@ main{padding-block:14px 24px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
 .grid i{font-style:normal;font-size:13px;text-align:center;padding:6px 0;color:var(--soft)}
 .c{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 3px;min-height:92px;display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:start;background:none;overflow:hidden}
-.c.sh{background:var(--shab)}.c.yt{background:light-dark(#f7cbd8,#64203a)}.c.out{opacity:.42}
+.c.sh{background:var(--shab)}.c.yt{background:var(--yt)}.c.out{opacity:.42}
 .c .n{display:flex;justify-content:space-between;align-items:baseline;gap:2px}
 .c .n b{font-size:19px;font-weight:600;line-height:1.25}.c .n span{font-size:13px;color:var(--soft)}
 .c.now .n b{background:var(--wine);color:#fff;border-radius:7px;padding:0 5px}
 .c.sel{box-shadow:inset 0 0 0 2px var(--red)}
 .c em{font-style:normal;font-size:12.5px;line-height:1.1;color:var(--red);overflow-wrap:break-word}
-.c em.p{color:inherit}.cn{width:9px;height:15px;flex:none;vertical-align:-2px;margin-inline-end:2px}.c small{font-size:13.5px;font-weight:500;white-space:nowrap;margin-top:auto;direction:ltr;text-align:start}.c .d{height:6px;width:6px;border-radius:50%;background:#e0527c;flex:none}
+.c em.p{color:inherit}.c small{font-size:13.5px;font-weight:500;white-space:nowrap;margin-top:auto;direction:ltr;text-align:start}.c .d{height:6px;width:6px;border-radius:50%;background:#2f9e5b;flex:none}
 @media(max-width:599px){.grid{margin-inline:-16px}.c{min-height:104px;padding:4px 4px}.c em{font-size:14.5px;line-height:1.08}.c .n b{font-size:20px}.c .n span{font-size:14px}}
 @media(min-width:600px){.c em{font-size:16px}.c{padding:6px 8px}.c .n b{font-size:22px}}
 .dayh{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.dayh .he{font-size:26px;line-height:1.1}
@@ -71,9 +71,9 @@ main{padding-block:14px 24px}
 .z{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
 .z b{font-size:18px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.z.nx{background:var(--shab);padding-inline:10px;border-radius:10px;border:0}.z .he{font-size:19px}
 .z small{display:block;color:var(--soft);font-size:13px;font-family:Rubik,sans-serif;font-weight:400}
-.sp{background:var(--gold);color:#2a0f18;border-radius:12px;padding:4px 14px;margin-bottom:12px}.sp .z{border-color:#2a0f1833}.sp .z:last-child{border:0}.sp .z small{color:#5c3a10}
+.sp{background:var(--gold);color:#10293a;border-radius:12px;padding:4px 14px;margin-bottom:12px}.sp .z{border-color:#10293a33}.sp .z:last-child{border:0}.sp .z small{color:#2c5240}
 .wk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;background:none}
-.wk.sh{background:var(--shab)}.wk.yt{background:light-dark(#f7cbd8,#64203a)}.wk .k{text-align:center}.wk .k b{display:block;font-size:26px;line-height:1.1}.wk.now .k b{color:var(--red)}
+.wk.sh{background:var(--shab)}.wk.yt{background:var(--yt)}.wk .k{text-align:center}.wk .k b{display:block;font-size:26px;line-height:1.1}.wk.now .k b{color:var(--red)}
 .wk .he.h{font-size:19px;color:var(--red);line-height:1.2}
 .it{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.it>div{flex:1}.it.done b{text-decoration:line-through;opacity:.6}.it b{font-weight:500;overflow-wrap:anywhere}
 .au{background:var(--wash);border-radius:12px;padding:10px 14px 14px;margin-top:12px}.au b{font-size:18px}
@@ -83,7 +83,7 @@ main{padding-block:14px 24px}
 .two2{display:grid;gap:0 32px}@media(min-width:760px){.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{display:grid;grid-template-columns:78px minmax(0,1fr);border-top:1px solid var(--line);min-height:52px;cursor:pointer}
 .slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot{position:relative}.line{position:absolute;inset-inline:0;height:2px;background:var(--red);pointer-events:none;z-index:1}.line::before{content:'';position:absolute;inset-inline-start:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}.line span{position:absolute;inset-inline-end:0;top:-11px;background:var(--red);color:var(--bg);font-size:13px;font-weight:600;line-height:22px;padding:0 8px;border-radius:11px}.slot:hover{background:var(--wash)}
-.slot .it{background:var(--wash);border:0;border-radius:10px;padding:6px 10px;margin:4px 0}.slot .tg{display:inline-block;background:var(--gold);color:#2a0f18;border-radius:8px;padding:3px 10px;margin:6px 0;font-size:14px}
+.slot .it{background:var(--wash);border:0;border-radius:10px;padding:6px 10px;margin:4px 0}.slot .tg{display:inline-block;background:var(--gold);color:#10293a;border-radius:8px;padding:3px 10px;margin:6px 0;font-size:14px}
 @media(min-width:900px){.cal.two .c{min-height:124px}}
 .f{display:block;margin-top:14px}.f>span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 .ck{display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px}
@@ -91,8 +91,30 @@ main{padding-block:14px 24px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
 nav button{flex:1;max-width:200px;border:0;border-radius:0;min-height:60px;font-size:14px;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;background:none;color:var(--soft)}
 nav button[aria-current=page]{color:var(--red);font-weight:600}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}dialog::backdrop{background:#2a0f18aa}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}dialog::backdrop{background:#10293aaa}
 .act{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{font-size:14px;padding:0 12px}
+/* month: separate rounded boxes, Hebrew date on top, English date at the bottom, whole month on one screen */
+.grid{border:0;gap:5px}.grid i{padding:0;line-height:20px;font-weight:500;font-size:14px}
+.c{border:1px solid var(--line);border-radius:12px;background:var(--bg);align-items:center;text-align:center;gap:0;padding:3px 2px}
+.c.sh{border-color:light-dark(#a9dcac,#33694a)}.c.yt{border-color:light-dark(#86c6e8,#3678a0)}
+.c.out{opacity:.4}.c.sel{box-shadow:none}
+.c .hb{font-size:22px;line-height:1.1}.c .gr{font-size:18px;line-height:1.15;font-weight:600}
+.c em{font-size:16px;line-height:1.12;overflow-wrap:normal}.c em.lg{font-size:13.5px}.c small{margin:0;font-size:13.5px;line-height:1.15;text-align:center}
+.c.now{background:light-dark(#1b77ad,#8fd0f2);border-color:light-dark(#1b77ad,#8fd0f2);color:light-dark(#fff,#0d1f2b)}.c.now em{color:inherit}.c.now .d{background:currentColor}
+.ev{flex:1;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.ev.t em{font-size:14px;line-height:1.05}.ev.t em.lg{font-size:13px}
+@media(max-width:599px) and (min-height:560px){
+body.mon{height:100vh;height:100dvh;padding:0 0 55px;overflow:hidden;display:flex;flex-direction:column;background:var(--wash)}
+.mon nav button{min-height:54px}
+.mon header{padding-block:6px}.mon #hd{font-size:26px}.mon #gd{font-size:15px;line-height:1.25}.mon #par{font-size:19px}.mon #next{min-height:30px;font-size:15px;padding:0 10px}.mon #next br,.mon #next .pl{display:none}.mon #next b{font-size:16px}
+.mon main{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 6px 5px;width:100%}
+.mon .bar{margin-bottom:5px;flex-wrap:nowrap}.mon .bar button,.mon .nav button{min-height:38px;background:var(--bg)}.mon .bar button[aria-pressed=true]{background:var(--wine)}.mon .bar .seg{flex-basis:0}
+.mon .nav{margin-bottom:2px}.mon .nav h2{font-size:19px;line-height:1.1}.mon .nav .soft{font-size:14px}
+.mon .cal{flex:1;min-height:0;display:block}.mon .cal>.soft{display:none}
+.mon .grid{height:100%;margin:0;gap:4px;grid-template-rows:20px;grid-auto-rows:minmax(0,1fr)}
+.mon .c{min-height:0;padding:1px 1px 2px}
+.six .c{border-radius:10px;padding:0 0 1px}.six .c .hb{font-size:19px;line-height:1.05}.six .c .gr{font-size:16px;line-height:1.05}.six .c small{line-height:1.05}.six .ev em{font-size:15px;line-height:1.08}.six .ev em.lg{font-size:13.5px}.six .ev.t em{font-size:13.5px;line-height:1.02}
+}
 </style>
 <main class="wrap" id="main"></main>
 <nav aria-label="Main">
@@ -159,21 +181,21 @@ const hoC={};
 function hol(n){
  if(hoC[n])return hoC[n];const r=[],{y,m,d}=heb(n),w=dow(n),L=leap(y),add=(k,he,en,s)=>r.push({k,he,en,s:s||he}),ad=L?13:12,ord=i=>gem(i);
  if(m===7){
-  if(d===1)add('yt','ראש השנה א׳','Rosh Hashanah, day 1');if(d===2)add('yt','ראש השנה ב׳','Rosh Hashanah, day 2');
+  if(d===1)add('yt','ראש השנה א׳','Rosh Hashanah, day 1','ר״ה א׳');if(d===2)add('yt','ראש השנה ב׳','Rosh Hashanah, day 2','ר״ה ב׳');
   if(d===3&&w!==6||d===4&&w===0)add('f','צום גדליה','Tzom Gedaliah');
   if(d===9)add('e','ערב יום כיפור','Erev Yom Kippur','ערב יו״כ');if(d===10)add('yt','יום כיפור','Yom Kippur');
   if(d===14)add('e','ערב סוכות','Erev Sukkos');if(d===15)add('yt','סוכות א׳','Sukkos, day 1');if(d===16)add('yt','סוכות ב׳','Sukkos, day 2');
-  if(d>16&&d<21)add('ch','חול המועד סוכות','Chol HaMoed Sukkos','חוה״מ סוכות');if(d===21)add('ch','הושענא רבה','Hoshana Rabbah');
+  if(d>16&&d<21)add('ch','חול המועד סוכות','Chol HaMoed Sukkos','חוה״מ סוכות');if(d===21)add('ch','הושענא רבה','Hoshana Rabbah','הושענא');
   if(d===22)add('yt','שמיני עצרת','Shemini Atzeres');if(d===23)add('yt','שמחת תורה','Simchas Torah');if(d===24)add('m','אסרו חג','Isru Chag')}
  const ch=n-h2n(y,9,25);if(ch>=0&&ch<8)add('m',`חנוכה ${ord(ch+1)}`,`Chanukah, day ${ch+1}`);if(ch===-1)add('e','ערב חנוכה','Erev Chanukah: light the first candle tonight');
  if(m===10&&d===10)add('f','עשרה בטבת','Asarah B\'Teves');
- if(m===11&&d===15)add('m','ט״ו בשבט','Tu BiShvat');
+ if(m===11&&d===15)add('m','ט״ו בשבט','Tu BiShvat','ט״ו בשבט');
  if(L&&m===12){if(d===14)add('m','פורים קטן','Purim Katan');if(d===15)add('m','שושן פורים קטן','Shushan Purim Katan')}
  if(m===ad){if(d===13&&w!==6||d===11&&w===4)add('f','תענית אסתר','Taanis Esther');if(d===14)add('m','פורים','Purim');if(d===15)add('m','שושן פורים','Shushan Purim')}
  if(m===1){
-  if(d===14&&w!==6||d===12&&w===4)add('f','תענית בכורות','Fast of the Firstborn');
+  if(d===14&&w!==6||d===12&&w===4)add('f','תענית בכורות','Fast of the Firstborn','ת׳ בכורות');
   if(d===14)add('e','ערב פסח','Erev Pesach');if(d===15)add('yt','פסח א׳','Pesach, day 1');if(d===16)add('yt','פסח ב׳','Pesach, day 2');
-  if(d>16&&d<21)add('ch','חול המועד פסח','Chol HaMoed Pesach','חוה״מ פסח');if(d===21)add('yt','שביעי של פסח','Pesach, day 7');if(d===22)add('yt','אחרון של פסח','Pesach, day 8');if(d===23)add('m','אסרו חג','Isru Chag')}
+  if(d>16&&d<21)add('ch','חול המועד פסח','Chol HaMoed Pesach','חוה״מ פסח');if(d===21)add('yt','שביעי של פסח','Pesach, day 7','ז׳ פסח');if(d===22)add('yt','אחרון של פסח','Pesach, day 8','ח׳ פסח');if(d===23)add('m','אסרו חג','Isru Chag')}
  if(m===2&&d===14)add('m','פסח שני','Pesach Sheni');if(m===2&&d===18)add('m','ל״ג בעומר','Lag BaOmer');
  if(m===3){if(d===5)add('e','ערב שבועות','Erev Shavuos');if(d===6)add('yt','שבועות א׳','Shavuos, day 1');if(d===7)add('yt','שבועות ב׳','Shavuos, day 2');if(d===8)add('m','אסרו חג','Isru Chag')}
  if(m===4&&(d===17&&w!==6||d===18&&w===0))add('f','שבעה עשר בתמוז','17th of Tammuz','י״ז בתמוז');
@@ -360,14 +382,14 @@ function head(){const now=Date.now(),t=today(),z=zmanim(t,S),nite=z&&now>z.shkia
  let b=null;for(let n=t-3;n<t+9&&!b;n++){const x=block(n,S);if(x&&x.end>now)b=x}
  /* candle lighting shows only on Erev Shabbos and Erev Yom Tov; the ending time shows once they begin */
  if(b&&b.t>now&&b.n!==t)b=null;$('next').style.display=b?'':'none';
- $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br>${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br>${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span><b>${tm(b.end)}</b>`):''}
+ $('next').innerHTML=b?(b.t>now?`<span>Candle lighting for ${esc(b.name)}<br><span class="pl">${gf(b.n,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.t)}</b>`:`<span>${esc(b.name)} ends<br><span class="pl">${gf(b.e,{weekday:'long'})}, ${esc(S.name)}</span></span><b>${tm(b.end)}</b>`):''}
 const seg=(act,v,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([a,b])=>`<button data-act="${act}" data-v="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div>`;
 const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':'')+(n===today()?' now':'');
 function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');return x?tm(x[0]).replace(/ [AP]M/,''):''}
-const CN='<svg class="cn" viewBox="0 0 9 15" aria-hidden="true"><path d="M4.500 0q3.600 3.600 0 6.200q-3.600-2.600 0-6.200z" fill="#f08a00"/><path d="M2.200 7h4.600v8h-4.600z" fill="currentColor"/></svg>';
-function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',ho=hol(n).filter(x=>x.s!=='מברכים'),p=parsha(n),l=lit(n);
- const a=he?`<b class="he">${gl(h.d)}</b><span>${g[2]}</span>`:`<b>${g[2]}</b><span class="he">${gl(h.d)}</span>`;
- return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(ho.length?', '+ho.map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:''))}"><span class="n">${a}</span>${ho.slice(0,2).map(x=>`<em class="he" dir="rtl">${x.s}</em>`).join('')}${p?`<em class="he p" dir="rtl">${ph(p)}</em>`:''}<small>${l?CN+l:''}${on_(n).length?` <i class="d" style="display:inline-block;padding:0"></i>`:''}</small></button>`}
+function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',all=hol(n).filter(x=>x.s!=='מברכים'),ho=all.some(x=>x.k!=='s')?all.filter(x=>x.k!=='s'):all,p=parsha(n),l=lit(n);
+ const nm=x=>x.k==='rc'?'ר״ח':x.k==='ch'&&x.he!=='הושענא רבה'?'חוה״מ':x.he.startsWith('חנוכה')?'חנוכה':x.he==='עשרה בטבת'?'י׳ טבת':x.he==='ט״ו בשבט'?'ט״ו שבט':x.s;
+ const ev=ho.some(x=>x.he==='ערב פסח')?ho.filter(x=>x.k==='e'):ho.slice(0,2),busy=on_(n).length;
+ return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(ho.length?', '+ho.map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
 function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n),sp=special(n,S),its=on_(n);
  return`<section><div class="dayh"><div><h2>${long(n)}</h2>${full?'':`<span class="soft">${hen(n)}</span>`}</div>${H(hstr(n))}</div>
  ${hol(n).map(x=>`<div class="hol"><span>${esc(x.en)}</span>${H(x.he)}</div>`).join('')}
@@ -393,7 +415,7 @@ function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
  const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}</div>`;
  const other=(a,b)=>{if(he){const x=ymd(a),y=ymd(b);return x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}const x=heb(a),y=heb(b);return H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)};
  if(S.view==='month'){const a=he?h2n(h.y,h.m,1):dn(g[0],g[1],1),b=he?a+mlen(h.y,h.m)-1:dn(g[0],g[1]+1,1)-1;let c='';for(let n=a-dow(a);n<=b+6-dow(b);n++)c+=cell(n,n<a||n>b);
-  return bar+nav(`${he?H(`${mh(h.y,h.m)} ${gem(h.y)}`):gf(a,{month:'long',year:'numeric'})}<div class="soft">${other(a,b)}</div>`,'month')+`<div class="cal two"><div class="grid" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div><p class="soft">Tap a day to open its planner. ${CN}shows candle lighting time.</p></div>`}
+  return bar+nav(`${he?H(`${mh(h.y,h.m)} ${gem(h.y)}`):gf(a,{month:'long',year:'numeric'})}<div class="soft">${other(a,b)}</div>`,'month')+`<div class="cal two"><div class="grid${(b+6-dow(b)-(a-dow(a))+1)/7>5?' six':''}" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div><p class="soft">Tap a day to open its planner.</p></div>`}
  if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
    c+=`<button class="wk${cls(n)}" ${he?'dir="rtl"':''} data-act="pick" data-v="${n}"><span class="k">${he?`<span class="he">${WH[dow(n)]}</span><b class="he">${gl(hh.d)}</b><span class="soft">${gf(n,{month:'short',day:'numeric'})}</span>`:`${gf(n,{weekday:'short'})}<b>${gg[2]}</b><span class="soft he">${gl(hh.d)} ${mh(hh.y,hh.m)}</span>`}</span><span>${hol(n).map(x=>H(x.he,'div','h')).join('')}${n===b&&p?H('פרשת '+ph(p),'div','h'):''}${sp.map(s=>`<div>${S.zl==='he'?H(s[2]):esc(s[1])} <b dir="ltr">${tm(s[0])}</b></div>`).join('')}${on_(n).map(i=>`<div dir="auto">${i.time?tm(wall(n,i.time))+' ':''}${esc(i.title)}</div>`).join('')}<span class="soft" dir="ltr">Sunrise ${tm(zmanim(n,S)?.netz)}, sunset ${tm(zmanim(n,S)?.shkia)}</span></span></button>`}
   return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p>'}
@@ -417,7 +439,10 @@ function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div clas
  <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p>`}
 let dl=null;const canSave=()=>dl||self===top;
 let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy=false}}
-function paint(){head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
+/* where a small screen can't hold a day's names, make that day's text slightly smaller */
+const fit=()=>document.querySelectorAll('.ev').forEach(e=>{e.classList.remove('t');if(e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth)e.classList.add('t')});
+addEventListener('resize',()=>fit());document.fonts?.ready.then(()=>fit());
+function paint(){document.body.classList.toggle('mon',tab==='cal'&&S.view==='month');head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));fit();if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
 
 /* forms */
 const units=u=>['minutes','hours','days'].map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('');
