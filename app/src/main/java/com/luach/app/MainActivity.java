@@ -2,8 +2,16 @@ package com.luach.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.view.View;
@@ -29,8 +37,61 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
     }
 
+    private boolean may(String permission) { return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code == 2) find();
+    }
+
+    /** Looks up where the phone is, once, for the minyan search. */
+    private void find() {
+        boolean fine = may(Manifest.permission.ACCESS_FINE_LOCATION);
+        if (!fine && !may(Manifest.permission.ACCESS_COARSE_LOCATION)) { place(null); return; }
+        try {
+            LocationManager m = getSystemService(LocationManager.class);
+            Location best = null;
+            for (String p : m.getProviders(true)) {
+                Location l = m.getLastKnownLocation(p);
+                if (l != null && System.currentTimeMillis() - l.getTime() < 120000 && (best == null || l.getAccuracy() < best.getAccuracy())) best = l;
+            }
+            if (best != null) { place(best); return; }
+            boolean asked = false;
+            for (String p : new String[]{LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER}) {
+                if (!m.getProviders(true).contains(p)) continue;
+                asked = true;
+                m.requestSingleUpdate(p, new LocationListener() { // every method written out, for older Androids
+                    @Override public void onLocationChanged(Location l) { place(l); }
+                    @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
+                    @Override public void onProviderEnabled(String provider) {}
+                    @Override public void onProviderDisabled(String provider) {}
+                }, Looper.getMainLooper());
+            }
+            if (!asked) place(null);
+        } catch (RuntimeException e) { place(null); }
+    }
+
+    private void place(Location l) {
+        web.evaluateJavascript("window.luachAt&&luachAt(" + (l == null ? "null" : l.getLatitude() + "," + l.getLongitude() + "," + l.getAccuracy()) + ")", null);
+    }
+
     /** The calendar page calls this with every reminder for the coming year. */
     public class Bridge {
+        /** Asks for the location, with the phone's own permission question the first time. */
+        @JavascriptInterface public void locate() {
+            runOnUiThread(() -> {
+                if (may(Manifest.permission.ACCESS_FINE_LOCATION) || may(Manifest.permission.ACCESS_COARSE_LOCATION)) find();
+                else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 2);
+            });
+        }
+
+        /** Opens the minyan list in the phone's browser. */
+        @JavascriptInterface public boolean open(String url) {
+            if (!url.startsWith("https://www.godaven.com/")) return false;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); return true; }
+            catch (ActivityNotFoundException e) { return false; }
+        }
+
         /** Opens the phone's print screen (or Save as PDF) with the page the calendar prepared. */
         @JavascriptInterface public void print(String name, boolean wide) {
             runOnUiThread(() -> {
