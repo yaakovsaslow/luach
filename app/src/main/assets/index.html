@@ -113,7 +113,8 @@ body.mon{height:100vh;height:100dvh;padding:0 0 55px;display:flex;flex-direction
 .mon nav button{min-height:54px}
 .mon header{padding-block:6px}.mon #hd{font-size:26px}.mon #gd{font-size:15px;line-height:1.25}.mon #par{font-size:19px}.mon #next{min-height:30px;font-size:15px;padding:0 10px}.mon #next br,.mon #next .pl{display:none}.mon #next b{font-size:16px}
 .mon main{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 6px 5px;width:100%}
-.mon .bar{margin-bottom:5px;flex-wrap:nowrap}.mon .bar button,.mon .nav button{min-height:38px;background:var(--bg)}.mon .bar button[aria-pressed=true]{background:var(--wine)}.mon .bar .seg{flex-basis:0}
+.gd{flex:none;white-space:nowrap}.mon .gd{flex:1 0 100%;min-height:34px;margin:0}.c.jump{border:2px solid var(--red)}
+.mon .bar{margin-bottom:5px;flex-wrap:wrap}.mon .bar button,.mon .nav button{min-height:38px;background:var(--bg)}.mon .bar button[aria-pressed=true]{background:var(--wine)}.mon .bar .seg{flex-basis:0}
 .mon .nav{margin-bottom:2px}.mon .nav h2{font-size:19px;line-height:1.1}.mon .nav .soft{font-size:14px}
 .mon .cal{flex:1;min-height:0;display:block}.mon .cal>.soft{display:none}
 .mon .grid{height:100%;margin:0;gap:4px;grid-template-rows:20px;grid-auto-rows:minmax(0,1fr)}
@@ -472,7 +473,7 @@ function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');retur
 function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',all=hol(n).filter(x=>x.s!=='מברכים'),ho=all.some(x=>x.k!=='s')?all.filter(x=>x.k!=='s'):all,p=parsha(n),l=lit(n);
  const nm=x=>x.k==='rc'?'ר״ח':x.k==='ch'&&x.he!=='הושענא רבה'?'חוה״מ':x.he.startsWith('חנוכה')?'חנוכה':x.he==='עשרה בטבת'?'י׳ טבת':x.he==='ט״ו בשבט'?'ט״ו שבט':x.s;
  const oc=out?0:omer(n),ev=ho.some(x=>x.he==='ערב פסח')?ho.filter(x=>x.k==='e'):ho.slice(0,2),busy=on_(n).length;
- return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(hol(n).length?', '+hol(n).map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(omer(n)?', Omer day '+omer(n):'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')+(hol(n).some(x=>x.s==='מברכים')?'<em class="he om" dir="rtl">מברכים</em>':'')+(oc&&oc!==33?`<em class="he om" dir="rtl">${gem(oc)}<span> לעומר</span></em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
+ return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}${n===jump?' jump':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(hol(n).length?', '+hol(n).map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(omer(n)?', Omer day '+omer(n):'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')+(hol(n).some(x=>x.s==='מברכים')?'<em class="he om" dir="rtl">מברכים</em>':'')+(oc&&oc!==33?`<em class="he om" dir="rtl">${gem(oc)}<span> לעומר</span></em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
 function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n),sp=special(n,S),its=on_(n);
  return`<section><div class="dayh"><div><h2>${long(n)}</h2>${full?'':`<span class="soft">${hen(n)}</span>`}</div>${H(hstr(n))}</div>
  ${hol(n).map(x=>`<div class="hol"><span>${esc(x.en)}</span>${H(x.he)}</div>`).join('')}
@@ -502,8 +503,20 @@ function monthName(n){const[a,b]=monthEnds(n);if(S.mode==='he'){const h=heb(n),x
  const x=heb(a),y=heb(b);return`${gf(a,{month:'long',year:'numeric'})}<div class="soft">${H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)}</div>`}
 function monthGrid(m){const he=S.mode==='he',[a,b]=monthEnds(m);let c='';for(let n=a-dow(a);n<=b+6-dow(b);n++)c+=cell(n,n<a||n>b);
  return`<div class="grid${(b+6-dow(b)-(a-dow(a))+1)/7>5?' six':''}" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div>`}
+/* Go to date: the day jumped to is marked with "jump" until another day or month is chosen */
+let jump=null;
+function openGoto(){const h=heb(sel),mo=[...Array(13)].map((_,i)=>i+1).map(m=>`<option value="${m}"${m===h.m?' selected':''}>${ME[m]} (${MH[m]})</option>`).join(''),dd=[...Array(30)].map((_,i)=>`<option value="${i+1}"${i+1===h.d?' selected':''}>${i+1}</option>`).join('');
+ form=null;sheet=null;
+ $('dlg').innerHTML=`<h2>Go to date</h2>
+ <label class="f"><span>English date</span><input id="gEn" type="date" value="${iso(sel)}"></label>
+ <div class="act"><button class="go" data-act="gotoEn">Go to English date</button></div>
+ <h2 style="margin-top:22px">Hebrew date</h2>
+ <div class="r2"><label class="f"><span>Day</span><select id="gHd">${dd}</select></label><label class="f"><span>Month</span><select id="gHm">${mo}</select></label></div>
+ <label class="f"><span>Year</span><input id="gHy" type="number" inputmode="numeric" min="5000" max="6100" value="${h.y}"></label>
+ <div class="act"><button class="go" data-act="gotoHe">Go to Hebrew date</button></div>
+ <p class="soft" id="gmsg" role="alert" style="margin-top:12px"></p>`;if(!$('dlg').open)$('dlg').showModal()}
 function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
- const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}</div>`;
+ const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}<button class="gd" data-act="goto">Go to date</button></div>`;
  const other=(a,b)=>{if(he){const x=ymd(a),y=ymd(b);return x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}const x=heb(a),y=heb(b);return H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)};
  if(S.view==='month')return bar+nav(monthName(sel),'month')+`<div class="cal two">${monthGrid(sel)}<p class="soft">Tap a day to open its planner.</p></div>`;
  if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
@@ -715,7 +728,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  switch(b.dataset.act){
  case'tab':tab=v;if(v==='zmanim')sel=today();break;
  case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
- case'loc':loc=!loc;break;case'mv':if(canSlide()){if(sl?.done)sl.done();if(startSlide(true)){settle(+v);return}}step(+v);break;case'now':sel=today();break;case'pick':sel=+v;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();break;case'zday':sel=+v;tab='zmanim';$('dlg').close();break;
+ case'goto':return openGoto();
+ case'gotoEn':{const s=$("gEn").value;if(!s){$('gmsg').textContent='Pick an English date first.';return}sel=uniso(s);jump=sel;$('dlg').close();break}
+ case'gotoHe':{const y=+$("gHy").value,m=+$("gHm").value,d=+$("gHd").value;
+  if(!(Number.isInteger(y)&&y>=5000&&y<=6100)){$('gmsg').textContent='Enter a Hebrew year from 5000 to 6100.';return}
+  if(!order(y).includes(m)){$('gmsg').textContent=`${ME[m]} is not in Hebrew year ${y}. Pick another month.`;return}
+  if(d>mlen(y,m)){$('gmsg').textContent=`${ME[m]} has ${mlen(y,m)} days in that year.`;return}
+  sel=h2n(y,m,d);jump=sel;$('dlg').close();break}
+ case'loc':loc=!loc;break;case'mv':jump=null;if(canSlide()){if(sl?.done)sl.done();if(startSlide(true)){settle(+v);return}}step(+v);break;case'now':sel=today();jump=null;break;case'pick':sel=+v;jump=null;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();break;case'zday':sel=+v;tab='zmanim';$('dlg').close();break;
  case'add':return show({t:'item',isNew:true,v:{id:nid(),title:'',n:+v,time:b.dataset.h||'',rep:'',rem:true,amt:30,unit:'minutes',notes:'',done:[]}});
  case'edit':return show({t:'item',v:{...items.find(i=>i.id===v)}});
  case'rule':return show(v?{t:'rule',v:{...S.rules.find(r=>r.id===v)}}:{t:'rule',isNew:true,v:{id:nid(),kind:'both',amt:1,unit:'hours',title:'Get ready',on:true}});
