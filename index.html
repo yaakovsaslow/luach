@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hebrew English luach</title>
+<meta name="claude:search" content="A Jewish calendar (luach) for phones with month, week and day views, switchable between a right-to-left Hebrew calendar and an English one. Shows Jewish holidays, Rosh Chodesh, the weekly parsha, daily zmanim by zip code or city, and candle lighting, with a planner opened by tapping a day or a time slot, and automatic Erev Shabbos and Erev Yom Tov reminders timed from candle lighting. Pomegranate red header on white, with candle yellow.">
+<meta name="theme-color" content="#bfe4f7">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f2b);--ink:light-dark(#10293a,#eaf5fb);--soft:light-dark(#46667a,#a9c6d6);--line:light-dark(#cbe1ec,#28455a);--wine:light-dark(#1b77ad,#2a7fb3);--wash:light-dark(#edf7fc,#152c3b);--shab:light-dark(#d3f0d4,#1f4a33);--yt:light-dark(#b5dff5,#1f5272);--fri:light-dark(#fff2c4,#4d4220);--red:light-dark(#0f5f8f,#8fd0f2);--gold:#c9efcb;--head:light-dark(#bfe4f7,#123a52);--headink:light-dark(#0f2f45,#eaf5fb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,Heebo,system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
+.he,[lang=he]{font-family:"Frank Ruhl Libre","Noto Serif Hebrew",serif;font-weight:700}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 14px}
+button.go,a.go{background:var(--wine);border:1px solid var(--wine);color:#fff;font-weight:500}
+a.go,a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;padding:0 14px;text-decoration:none}
+a.btn{border:1px solid var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
+input[type=checkbox]{width:22px;height:22px;accent-color:#1b77ad;flex:none}
+h2{font-size:20px;line-height:1.2;margin:0}h3{font-size:16px;margin:0}p{margin:0}.soft{color:var(--soft);font-size:14px}
+.wrap{max-width:1080px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="luach-180.png"><link rel="icon" href="luach-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Luach"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>self.LUACH_WEB=1;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.()</script>
+</head>
+<body>
+<style>
+header{background:var(--head);color:var(--headink);padding-block:18px 16px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end}
+#hd{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:0}
+#hd small{font-size:.62em;color:light-dark(#17603a,#b9efc4);white-space:nowrap}#gd{font-size:15px}
+#par{font-size:20px;color:light-dark(#17603a,#b9efc4);line-height:1.2}
+#next{grid-column:1/-1;background:var(--gold);border:0;color:#10293a;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:start;width:100%;font-size:15px}
+#next b{font-size:18px;white-space:nowrap}
+#alert:not(:empty){background:var(--gold);color:#10293a;padding-block:12px}
+#alert .row{display:flex;gap:12px;align-items:center;justify-content:space-between}#alert button,#alert a.btn{background:#fff;color:#10293a;border:0}#alert .row>div:last-child{flex:none}.sp .btn,.sp button{background:#fff;color:#10293a;border:0;padding:0 12px}
+</style>
+<div id="edge" aria-hidden="true"></div>
+<header><div class="wrap">
+<div><h1 id="hd" class="he" lang="he" dir="rtl" style="text-align:left"></h1><div id="gd"></div></div>
+<div id="par" class="he" lang="he" dir="rtl"></div>
+<button id="next" data-act="tab" data-v="zmanim"></button>
+</div></header>
+<div id="alert" role="alert"></div>
+<style>
+main{padding-block:14px 24px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1 1 150px}
+.seg button{flex:1;border:0;border-radius:0;padding:0 8px;background:none}
+.seg button[aria-pressed=true]{background:var(--wine);color:#fff;font-weight:500}
+.bar .seg:first-child{flex:1.5 1 190px}.bar .seg button{padding:0 5px}@media(max-width:759px){.two2>*+*{margin-top:28px}}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.nav h2{flex:1;text-align:center;font-size:21px}.nav button{font-size:22px;padding:0 15px}.nav .t{font-size:15px}
+.cal{display:grid;gap:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
+.grid i{font-style:normal;font-size:13px;text-align:center;padding:6px 0;color:var(--soft)}
+.c{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 3px;min-height:92px;display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:start;background:none;overflow:hidden}
+.c.sh{background:var(--shab)}.c.yt{background:var(--yt)}.c.out{opacity:.42}
+.c .n{display:flex;justify-content:space-between;align-items:baseline;gap:2px}
+.c .n b{font-size:19px;font-weight:600;line-height:1.25}.c .n span{font-size:13px;color:var(--soft)}
+.c.now .n b{background:var(--wine);color:#fff;border-radius:7px;padding:0 5px}
+.c.sel{box-shadow:inset 0 0 0 2px var(--red)}
+.c em{font-style:normal;font-size:12.5px;line-height:1.1;color:var(--red);overflow-wrap:break-word}
+.c em.p{color:inherit}.c small{font-size:13.5px;font-weight:500;white-space:nowrap;margin-top:auto;direction:ltr;text-align:start}.c .d{height:6px;width:6px;border-radius:50%;background:#2f9e5b;flex:none}
+@media(max-width:599px){.grid{margin-inline:-16px}.c{min-height:104px;padding:4px 4px}.c em{font-size:14.5px;line-height:1.08}.c .n b{font-size:20px}.c .n span{font-size:14px}}
+@media(min-width:600px){.c em{font-size:16px}.c{padding:6px 8px}.c .n b{font-size:22px}}
+.dayh{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.dayh .he{font-size:26px;line-height:1.1}
+.hol{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 12px;border-radius:10px;background:var(--wash);margin-top:6px}.hol .he{font-size:20px;color:var(--red)}
+.hol span:first-child{font-size:14px}
+.z{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.z b{font-size:18px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.z.nx{background:var(--shab);padding-inline:10px;border-radius:10px;border:0}.z .he{font-size:19px}
+.zt{display:flex;align-items:center;gap:10px;flex:none}.bl{border:0;background:none;min-height:0;padding:9px 6px;margin:-8px 0;display:flex;align-items:center;gap:4px;color:var(--soft)}.bl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bl[aria-pressed=true]{color:light-dark(#1f7a43,#7fd8a0)}.bl[aria-pressed=true] svg{fill:currentColor}.bl small{color:inherit!important;white-space:nowrap}
+.mq{display:grid;gap:2px;width:100%;min-height:68px;margin-top:12px;padding:10px 16px;text-align:start;background:var(--wine);border:1px solid var(--wine);color:#fff;border-radius:12px}.mq b{font-size:19px;font-weight:600}.mq span{font-size:15px}.mq+.mq{background:light-dark(#2b7d4b,#2b7d4b);border-color:#2b7d4b}
+.zr{border-top:1px solid var(--line);padding:8px 0;margin-top:8px}.zr select{width:100%;margin-top:4px;padding-inline:8px 2px}.zr .r2{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:8px}
+.z small{display:block;color:var(--soft);font-size:13px;font-family:Rubik,sans-serif;font-weight:400}
+.sp{background:var(--gold);color:#10293a;border-radius:12px;padding:4px 14px;margin-bottom:12px}.sp .z{border-color:#10293a33}.sp .z:last-child{border:0}.sp .z small{color:#2c5240}
+.wk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;background:none}
+.wk.sh{background:var(--shab)}.wk.fr{background:var(--fri)}.wk.yt{background:var(--yt)}.wk .k{text-align:center}.wk .k b{display:block;font-size:26px;line-height:1.1}.wk.now .k b{color:var(--red)}
+.wk .he.h{font-size:19px;color:var(--red);line-height:1.2}
+.it{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.it>div{flex:1}.it.done b{text-decoration:line-through;opacity:.6}.it b{font-weight:500;overflow-wrap:anywhere}
+.au{background:var(--wash);border-radius:12px;padding:10px 14px 14px;margin-top:12px}.au b{font-size:18px}
+.au .ck input{appearance:none;-webkit-appearance:none;width:52px;height:31px;border-radius:16px;background:light-dark(#b9c8d1,#4a6272);position:relative;margin:0;transition:background .15s;cursor:pointer}.au .ck input::after{content:'';position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}.au .ck input:checked{background:#2f9e5b}.au .ck input:checked::after{left:24px}
+.loc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-bottom:12px;text-align:start}.loc .soft{flex:none;color:var(--red)}
+.zip{display:flex;gap:8px}.zip input{flex:1}
+.sec{margin-top:24px}.sec>.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.two2{display:grid;gap:0 32px}@media(min-width:760px){.two2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{display:grid;grid-template-columns:78px minmax(0,1fr);border-top:1px solid var(--line);min-height:52px;cursor:pointer}
+.slot>button{border:0;background:none;padding:0 4px;text-align:start;color:var(--soft);font-size:14px;border-radius:0}.slot{position:relative}.line{position:absolute;inset-inline:0;height:2px;background:var(--red);pointer-events:none;z-index:1}.line::before{content:'';position:absolute;inset-inline-start:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}.line span{position:absolute;inset-inline-end:0;top:-11px;background:var(--red);color:var(--bg);font-size:13px;font-weight:600;line-height:22px;padding:0 8px;border-radius:11px}.slot:hover{background:var(--wash)}
+.slot .it{background:var(--wash);border:0;border-radius:10px;padding:6px 10px;margin:4px 0}.slot .tg{display:inline-block;background:var(--gold);color:#10293a;border-radius:8px;padding:3px 10px;margin:6px 0;font-size:14px}
+@media(min-width:900px){.cal.two .c{min-height:124px}}
+.f{display:block;margin-top:14px}.f>span{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+.ck{display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:200px;border:0;border-radius:0;min-height:60px;font-size:14px;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;background:none;color:var(--soft)}
+nav button[aria-current=page]{color:var(--red);font-weight:600}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px}dialog::backdrop{background:#10293aaa}
+.act{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{font-size:14px;padding:0 12px}
+/* month: separate rounded boxes, Hebrew date on top, English date at the bottom, whole month on one screen */
+.grid{border:0;gap:5px}.grid i{padding:0;line-height:20px;font-weight:500;font-size:14px}
+.c{border:1px solid var(--line);border-radius:12px;background:var(--bg);align-items:center;text-align:center;gap:0;padding:3px 2px}
+.c.sh{border-color:light-dark(#a9dcac,#33694a)}.c.yt{border-color:light-dark(#86c6e8,#3678a0)}
+.c.fr{background:var(--fri);border-color:light-dark(#ecd588,#7a6930)}.c.out{opacity:.4}.c.sel{box-shadow:none}
+.c .hb{font-size:22px;line-height:1.1}.c .gr{font-size:18px;line-height:1.15;font-weight:600}
+.c em{font-size:16px;line-height:1.12;overflow-wrap:normal}.c em.lg{font-size:13.5px}.c small{margin:0;font-size:13.5px;line-height:1.15;text-align:center}
+.c.now{background:light-dark(#1b77ad,#8fd0f2);border-color:light-dark(#1b77ad,#8fd0f2);color:light-dark(#fff,#0d1f2b)}.c.now em{color:inherit}.c.now .d{background:currentColor}
+.ev{flex:1;min-height:0;width:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.ev.t em{font-size:14px;line-height:1.05}.ev.t em.lg{font-size:13px}
+@media(max-width:599px) and (min-height:420px){
+body.mon{height:100vh;height:100dvh;padding:0 0 55px;display:flex;flex-direction:column;background:var(--wash)}
+.mon nav button{min-height:54px}
+.mon header{padding-block:6px}.mon #hd{font-size:26px}.mon #gd{font-size:15px;line-height:1.25}.mon #par{font-size:19px}.mon #next{min-height:30px;font-size:15px;padding:0 10px}.mon #next br,.mon #next .pl{display:none}.mon #next b{font-size:16px}
+.mon main{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 6px 5px;width:100%}
+.gd{flex:none;white-space:nowrap}.mon .bar .gd{flex:1 0 100%;min-height:34px;margin:0;background:var(--wine);border-color:var(--wine);color:#fff;font-weight:500}.c.jump{border:2px solid var(--red)}
+.mon .bar{margin-bottom:5px;flex-wrap:wrap}.mon .bar button,.mon .nav button{min-height:38px;background:var(--bg)}.mon .bar button[aria-pressed=true]{background:var(--wine)}.mon .bar .seg{flex-basis:0}
+.mon .nav{margin-bottom:2px}.mon .nav h2{font-size:19px;line-height:1.1}.mon .nav .soft{font-size:14px}
+.mon .cal{flex:1;min-height:0;display:block}.mon .cal>.soft{display:none}
+.mon .grid{height:100%;margin:0;gap:4px;grid-template-rows:20px;grid-auto-rows:minmax(0,1fr)}
+.mon .c{min-height:0;padding:1px 1px 2px}
+.six .c{border-radius:10px;padding:0 0 1px}.six .c .hb{font-size:19px;line-height:1.05}.six .c .gr{font-size:16px;line-height:1.05}.six .c small{line-height:1.05}.six .ev em{font-size:15px;line-height:1.08}.six .ev em.lg{font-size:13.5px}.six .ev.t em{font-size:13.5px;line-height:1.02}
+}
+/* short screens such as the iPhone SE: everything around the month gets slimmer */
+@media(max-width:599px) and (min-height:420px) and (max-height:690px){
+body.mon{padding-bottom:47px}.mon nav button{min-height:46px;font-size:13px;gap:1px}.mon nav svg{width:19px;height:19px}
+.mon header{padding-block:4px}.mon #gd{display:none}.mon header .wrap{gap:3px 12px;align-items:center}.mon #hd{font-size:22px}.mon #par{font-size:18px}.mon #next{min-height:24px;font-size:14px}.mon #next b{font-size:15px}
+.mon main{padding:4px 5px 3px}.mon .bar{margin-bottom:4px}.mon .bar button,.mon .nav button{min-height:32px}.mon .nav button{font-size:20px;line-height:1}.mon .nav .t{font-size:14px}.mon .nav h2{font-size:17px;line-height:1}.mon .nav .soft{font-size:13px;line-height:1.05}
+.mon .grid{gap:3px;grid-template-rows:16px}.mon .grid i{font-size:13px;line-height:16px}
+.mon .c{border-radius:9px;padding:0 0 1px}.mon .c .hb{font-size:17px;line-height:1}.mon .c .gr{font-size:15px;line-height:1}.mon .c em{font-size:14px;line-height:1.02}.mon .c em.lg{font-size:13px}
+.mon .ev.t em{font-size:13px;line-height:1}.mon .ev.t em.lg{font-size:12px}
+}
+.mon .ev.u em,.mon .ev.u em.lg{font-size:12px;line-height:1}.mon .ev.one em~em{display:none}
+/* the Omer count under a day's names */
+.c em.om,.mon .c .ev em.om,.mon .c .ev.t em.om,.mon .c .ev.u em.om{font-size:12px;line-height:1.1;white-space:nowrap;letter-spacing:-.2px;color:light-dark(#1b6b3d,#a9e5b9)}.c.now em.om{color:inherit!important}.mon .ev.one em.om{display:none}
+@media(max-width:404px){.mon .c .ev em.om,.mon .c .ev.t em.om,.mon .c .ev.u em.om{font-size:11.5px;letter-spacing:-.4px}}
+@media(max-width:350px){.mon .om span{display:none}}
+/* sliding between months and years */
+@media(max-width:599px) and (min-height:420px){.mon{overscroll-behavior:none}.mon main{touch-action:none}}
+.mon .cal{position:relative;overflow:hidden}.track{height:100%;position:relative}.cal.mv .track{will-change:transform}.pane{position:absolute;inset:0;contain:layout paint}
+/* the sign between two months or two years: where you are, and where you are going */
+.sign{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:5px}
+.sign.v{left:0;right:0;height:92px}.sign.v.a{top:100%}.sign.v.b{bottom:100%}.sign.h{top:0;bottom:0;width:132px;gap:14px}.sign.h.a{left:100%}.sign.h.b{right:100%}
+.sign div{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;font-weight:600;font-size:18px;line-height:1.15;text-align:center;min-height:38px;padding:4px 10px;background:var(--bg);border:1px solid var(--line);color:var(--soft)}
+.sign.h div{flex-direction:column;gap:2px;padding:14px 6px;font-size:16px}.sign.h div b{font-size:27px;line-height:1.1}.sign div.to{background:var(--wine);border-color:var(--wine);color:#fff}
+.sign i{font-style:normal;font-weight:400;font-size:15px}
+.sign svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* iOS 26 blurs the top of a home screen app unless a solid, full-width, fixed or sticky box over 10px tall sits at the top edge.
+   Month view: the header is that box. The longer screens: a strip in the header's color. Keep both free of transparency and backdrop-filter. */
+.mon header{position:sticky;top:0;z-index:1}
+#edge{display:none}.app #edge{display:block;position:fixed;top:0;left:0;right:0;height:13px;background-color:var(--head);z-index:4}
+.app body.mon header{padding-top:max(14px,env(safe-area-inset-top))}
+/* phones with a swipe bar or notch */
+nav{padding-bottom:env(safe-area-inset-bottom)}header{padding-top:max(18px,env(safe-area-inset-top))}
+@media(max-width:599px) and (min-height:420px){.mon header{padding-top:max(6px,env(safe-area-inset-top))}body.mon{padding-bottom:calc(55px + env(safe-area-inset-bottom))}}
+@media(max-width:599px) and (min-height:420px) and (max-height:690px){.mon header{padding-top:4px}body.mon{padding-bottom:47px}}
+/* no room even for one name: a dot, never cut-off letters */
+.mon .ev.dot em{display:none}.mon .ev.dot::after{content:'•';text-align:center;line-height:.8;font-size:15px;color:var(--red)}.mon .now .ev.dot::after{color:inherit}
+@media(max-width:340px){.mon .bar button{font-size:14px;padding:0 2px}.mon .ev em,.mon .ev em.lg{letter-spacing:-.2px}}
+@media(max-width:599px) and (min-height:420px) and (max-height:510px){.mon .c .hb{font-size:15px;line-height:.95}.mon .c .gr{font-size:13px;line-height:.95}.mon .ev.u em,.mon .ev.u em.lg{font-size:11.5px;line-height:.98}}
+#print{color:#000;color-scheme:light;font:10.5pt/1.3 Rubik,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print h1{font-size:19pt;line-height:1.15;margin:0;display:flex;justify-content:space-between;gap:12pt}#print h1+p{margin:2pt 0 8pt;color:#333}
+#print table{width:100%;border-collapse:collapse}#print th,#print td{border:.6pt solid #8aa3b1;padding:3pt 4pt;vertical-align:top;text-align:start;font-weight:400}#print th{background:#dcf0fa;font-weight:600}
+#print tr{break-inside:avoid}#print .p-s{background:#dff3e0}#print .p-y{background:#cfe9f7}#print .p-f{background:#fff6d8}#print .p-o{color:#999}
+#print .p-m{table-layout:fixed}#print .p-m th{text-align:center}#print .p-m td{height:66pt;font-size:9pt;line-height:1.2}#print .p-six td{height:55pt}#print .p-m .p-t{display:flex;justify-content:space-between;font-size:14pt;font-weight:600}
+#print .p-z{font-size:8pt;line-height:1.15;font-variant-numeric:tabular-nums}#print .p-z th{font-size:7.5pt;vertical-align:bottom;text-align:center;padding:2pt}#print .p-z td{padding:1.9pt 2pt;text-align:center;white-space:nowrap}#print .p-z td:first-child{text-align:start}#print .p-z td.p-sp{white-space:normal;text-align:start}
+#print .p-d td{font-size:12.5pt;padding:5pt 7pt}#print .p-d td:last-child{text-align:end;font-weight:600;white-space:nowrap}#print .p-h td{height:23pt}#print .p-h td:first-child{width:62pt;color:#444}
+#print footer{margin-top:6pt;font-size:8pt;color:#555}
+#print{display:none}
+body.shoot #print{display:block;position:fixed;top:0;left:-6000px;background:#fff}
+@media print{
+html,body{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;padding:0!important;margin:0!important;background:#fff!important;color:#000!important;color-scheme:light!important}
+body>*:not(#print){display:none!important}
+#print{display:block}
+}
+</style>
+<main class="wrap" id="main"></main>
+<nav aria-label="Main">
+<button data-act="tab" data-v="cal"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</button>
+<button data-act="tab" data-v="zmanim"><svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 5v3M4 10l2 2M20 10l-2 2"/></svg>Zmanim</button>
+<button data-act="minyan"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Minyan</button>
+<button data-act="tab" data-v="plan"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></svg>Reminders</button>
+<button data-act="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="print" aria-hidden="true"></div>
+
+<script id="core">
+/* ---- Calendar maths. Days are whole numbers counted from 1 Jan 1970. ---- */
+const DAY=864e5, mod=(a,b)=>((a%b)+b)%b;
+const dn=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/DAY);
+const ymd=n=>{const d=new Date(n*DAY);return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]};
+const dow=n=>mod(n+4,7);
+const leap=y=>mod(7*y+1,19)<7;
+function elapsed(y){const m=Math.floor((235*y-234)/19),p=12084+13753*m;let d=29*m+Math.floor(p/25920);if(mod(3*(d+1),7)<3)d++;return d}
+const nyC={};
+function ny(y){if(nyC[y])return nyC[y];const a=elapsed(y-1),b=elapsed(y),c=elapsed(y+1);return nyC[y]=-1373427-719163+b+(c-b===356?2:b-a===382?1:0)}
+const ylen=y=>ny(y+1)-ny(y);
+/* months: 1 Nisan ... 7 Tishrei ... 12 Adar (or Adar I), 13 Adar II */
+function mlen(y,m){if([2,4,6,10,13].includes(m))return 29;if(m===12&&!leap(y))return 29;if(m===8)return ylen(y)%10===5?30:29;if(m===9)return ylen(y)%10===3?29:30;return 30}
+const order=y=>leap(y)?[7,8,9,10,11,12,13,1,2,3,4,5,6]:[7,8,9,10,11,12,1,2,3,4,5,6];
+function h2n(y,m,d){let n=ny(y);for(const x of order(y)){if(x===m)break;n+=mlen(y,x)}return n+d-1}
+const hC={};
+function heb(n){if(hC[n])return hC[n];let y=ymd(n)[0]+3761;while(ny(y)>n)y--;while(ny(y+1)<=n)y++;let r=n-ny(y);for(const m of order(y)){const l=mlen(y,m);if(r<l)return hC[n]={y,m,d:r+1};r-=l}}
+const MH=['','ניסן','אייר','סיון','תמוז','אב','אלול','תשרי','חשון','כסלו','טבת','שבט','אדר','אדר ב׳'];
+const ME=['','Nisan','Iyar','Sivan','Tammuz','Av','Elul','Tishrei','Cheshvan','Kislev','Teves','Shevat','Adar','Adar II'];
+const mh=(y,m)=>m===12&&leap(y)?'אדר א׳':MH[m], me=(y,m)=>m===12&&leap(y)?'Adar I':ME[m];
+function gem(n){n%=1000;let s='';for(const[v,c]of[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק']])while(n>=v){s+=c;n-=v}
+ if(n===15)s+='טו';else if(n===16)s+='טז';else{s+=['','י','כ','ל','מ','נ','ס','ע','פ','צ'][Math.floor(n/10)]+['','א','ב','ג','ד','ה','ו','ז','ח','ט'][n%10]}
+ return s.length>1?s.slice(0,-1)+'״'+s.slice(-1):s+'׳'}
+const gl=n=>gem(n).replace('׳','');
+const hstr=n=>{const h=heb(n);return`${gem(h.d)} ${mh(h.y,h.m)} ${gem(h.y)}`};
+const hen=n=>{const h=heb(n);return`${h.d} ${me(h.y,h.m)} ${h.y}`};
+
+/* ---- Parsha (outside Israel) ---- */
+const PH='בראשית,נח,לך לך,וירא,חיי שרה,תולדות,ויצא,וישלח,וישב,מקץ,ויגש,ויחי,שמות,וארא,בא,בשלח,יתרו,משפטים,תרומה,תצוה,כי תשא,ויקהל,פקודי,ויקרא,צו,שמיני,תזריע,מצורע,אחרי מות,קדושים,אמור,בהר,בחוקותי,במדבר,נשא,בהעלותך,שלח,קרח,חקת,בלק,פינחס,מטות,מסעי,דברים,ואתחנן,עקב,ראה,שופטים,כי תצא,כי תבוא,נצבים,וילך,האזינו,וזאת הברכה'.split(',');
+const PE='Bereishis,Noach,Lech Lecha,Vayeira,Chayei Sarah,Toldos,Vayeitzei,Vayishlach,Vayeishev,Mikeitz,Vayigash,Vayechi,Shemos,Va\'eira,Bo,Beshalach,Yisro,Mishpatim,Terumah,Tetzaveh,Ki Sisa,Vayakhel,Pekudei,Vayikra,Tzav,Shemini,Tazria,Metzora,Acharei Mos,Kedoshim,Emor,Behar,Bechukosai,Bamidbar,Naso,Beha\'aloscha,Shelach,Korach,Chukas,Balak,Pinchas,Matos,Masei,Devarim,Va\'eschanan,Eikev,Re\'eh,Shoftim,Ki Seitzei,Ki Savo,Nitzavim,Vayeilech,Haazinu,V\'zos HaBracha'.split(',');
+const isYT=n=>{const{m,d}=heb(n);return m===7&&[1,2,10,15,16,22,23].includes(d)||m===1&&[15,16,21,22].includes(d)||m===3&&(d===6||d===7)};
+const holy=n=>dow(n)===6||isYT(n);
+const pC={};
+function parshaYear(y){
+ if(pC[y])return pC[y];const out={};
+ const sh=(a,b)=>{const r=[];for(let n=a+mod(6-dow(a),7);n<b;n+=7){const h=heb(n);if(!isYT(n)&&!(h.m===1&&h.d>14&&h.d<23)&&!(h.m===7&&h.d>14&&h.d<24))r.push(n)}return r};
+ /* fill Shabbosim with parshiyos from..to, joining the given pairs as needed */
+ const fill=(days,from,to,pairs)=>{let miss=to-from+1-days.length;const join=new Set();for(const p of pairs)if(miss>0){join.add(p);miss--}
+  let p=from;for(const n of days){if(join.has(p)){out[n]=[p,p+1];p+=2}else{out[n]=[p];p++}}return p};
+ const ro=ny(y),pes=h2n(y,1,15),shv=h2n(y,3,6),av=h2n(y,5,9),end=ny(y+1);
+ fill(sh(ro,h2n(y,7,15)),sh(ro,h2n(y,7,15)).length===2?51:52,52,[]);
+ const a=sh(h2n(y,7,24),pes),lastA=leap(y)?a.length-1:24;
+ let p=fill(a,0,lastA,[21]);
+ const b=sh(pes,shv);p=fill(b,p,leap(y)?p+b.length-1:33,[26,28,31]);
+ p=fill(sh(shv,av+1),p,43,[41,38]);
+ const nx=sh(end,h2n(y+1,7,15)).length;
+ const c=sh(av+1,end);p=fill(c,p,nx===2?50:51,[50]);
+ return pC[y]=out}
+const parsha=n=>dow(n)===6?parshaYear(heb(n).y)[n]||null:null;
+const ph=p=>p?p.map(i=>PH[i]).join('־'):'', pe=p=>p?p.map(i=>PE[i]).join('-'):'';
+
+/* ---- Holidays. k: yt yom tov, ch chol hamoed, rc rosh chodesh, f fast, m other, s special Shabbos, e erev ---- */
+const hoC={};
+function hol(n){
+ if(hoC[n])return hoC[n];const r=[],{y,m,d}=heb(n),w=dow(n),L=leap(y),add=(k,he,en,s)=>r.push({k,he,en,s:s||he}),ad=L?13:12,ord=i=>gem(i);
+ if(m===7){
+  if(d===1)add('yt','ראש השנה א׳','Rosh Hashanah, day 1','ר״ה א׳');if(d===2)add('yt','ראש השנה ב׳','Rosh Hashanah, day 2','ר״ה ב׳');
+  if(d===3&&w!==6||d===4&&w===0)add('f','צום גדליה','Tzom Gedaliah');
+  if(d===9)add('e','ערב יום כיפור','Erev Yom Kippur','ערב יו״כ');if(d===10)add('yt','יום כיפור','Yom Kippur');
+  if(d===14)add('e','ערב סוכות','Erev Sukkos');if(d===15)add('yt','סוכות א׳','Sukkos, day 1');if(d===16)add('yt','סוכות ב׳','Sukkos, day 2');
+  if(d>16&&d<21)add('ch','חול המועד סוכות','Chol HaMoed Sukkos','חוה״מ סוכות');if(d===21)add('ch','הושענא רבה','Hoshana Rabbah','הושענא');
+  if(d===22)add('yt','שמיני עצרת','Shemini Atzeres');if(d===23)add('yt','שמחת תורה','Simchas Torah');if(d===24)add('m','אסרו חג','Isru Chag')}
+ const ch=n-h2n(y,9,25);if(ch>=0&&ch<8)add('m',`חנוכה ${ord(ch+1)}`,`Chanukah, day ${ch+1}`);if(ch===-1)add('e','ערב חנוכה','Erev Chanukah: light the first candle tonight');
+ if(m===10&&d===10)add('f','עשרה בטבת','Asarah B\'Teves');
+ if(m===11&&d===15)add('m','ט״ו בשבט','Tu BiShvat','ט״ו בשבט');
+ if(L&&m===12){if(d===14)add('m','פורים קטן','Purim Katan');if(d===15)add('m','שושן פורים קטן','Shushan Purim Katan')}
+ if(m===ad){if(d===13&&w!==6||d===11&&w===4)add('f','תענית אסתר','Taanis Esther');if(d===14)add('m','פורים','Purim');if(d===15)add('m','שושן פורים','Shushan Purim')}
+ if(m===1){
+  if(d===14&&w!==6||d===12&&w===4)add('f','תענית בכורות','Fast of the Firstborn','ת׳ בכורות');
+  if(d===14)add('e','ערב פסח','Erev Pesach');if(d===15)add('yt','פסח א׳','Pesach, day 1');if(d===16)add('yt','פסח ב׳','Pesach, day 2');
+  if(d>16&&d<21)add('ch','חול המועד פסח','Chol HaMoed Pesach','חוה״מ פסח');if(d===21)add('yt','שביעי של פסח','Pesach, day 7','ז׳ פסח');if(d===22)add('yt','אחרון של פסח','Pesach, day 8','ח׳ פסח');if(d===23)add('m','אסרו חג','Isru Chag')}
+ if(m===2&&d===14)add('m','פסח שני','Pesach Sheni');if(m===2&&d===18)add('m','ל״ג בעומר','Lag BaOmer');
+ if(m===3){if(d===5)add('e','ערב שבועות','Erev Shavuos');if(d===6)add('yt','שבועות א׳','Shavuos, day 1');if(d===7)add('yt','שבועות ב׳','Shavuos, day 2');if(d===8)add('m','אסרו חג','Isru Chag')}
+ if(m===4&&(d===17&&w!==6||d===18&&w===0))add('f','שבעה עשר בתמוז','17th of Tammuz','י״ז בתמוז');
+ if(m===5){if(d===9&&w!==6||d===10&&w===0)add('f','תשעה באב','Tisha B\'Av');if(d===15)add('m','ט״ו באב','Tu B\'Av')}
+ if(m===6&&d===29)add('e','ערב ראש השנה','Erev Rosh Hashanah','ערב ר״ה');
+ if(d===30||d===1&&m!==7){const t=d===1?{y,m}:heb(n+1);add('rc',`ראש חודש ${mh(t.y,t.m)}`,`Rosh Chodesh ${me(t.y,t.m)}`,`ר״ח ${mh(t.y,t.m)}`)}
+ if(w===6){
+  const near=(mm,dd)=>{const x=h2n(y,mm,dd)-n;return x>=0&&x<7};
+  if(near(ad,1))add('s','שבת שקלים','Shabbos Shekalim','שקלים');if(near(ad,14)&&d<14)add('s','שבת זכור','Shabbos Zachor','זכור');
+  if(near(1,1))add('s','שבת החודש','Shabbos HaChodesh','החודש');
+  const hc=h2n(y,1,1);if(hc-n>=7&&hc-n<14)add('s','שבת פרה','Shabbos Parah','פרה');
+  if(m===1&&d>7&&d<15)add('s','שבת הגדול','Shabbos HaGadol','הגדול');if(m===7&&d>2&&d<10)add('s','שבת שובה','Shabbos Shuvah','שובה');
+  if(m===5&&d>2&&d<10)add('s','שבת חזון','Shabbos Chazon','חזון');if(m===5&&d>9&&d<17)add('s','שבת נחמו','Shabbos Nachamu','נחמו');
+  const p=parsha(n);if(p&&p[0]===15)add('s','שבת שירה','Shabbos Shirah','שירה');
+  if(d>22&&d<30&&m!==6){const a=mlen(y,m)===30;const x=heb(h2n(y,m,mlen(y,m))+1);add('s',`מברכים חודש ${mh(x.y,x.m)}`,`Shabbos Mevarchim ${me(x.y,x.m)}. Rosh Chodesh begins on ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Shabbos'][dow(h2n(y,m,mlen(y,m))+(a?0:1))]}`,'מברכים')}
+ }
+ return hoC[n]=r}
+const omer=n=>{const h=heb(n),x=n-h2n(h.y,1,15);return x>0&&x<50?x:0};
+const omerEn=c=>{const w=Math.floor(c/7),d=c%7,pl=(n,x)=>`${n} ${x}${n===1?'':'s'}`;return`day ${c}${w?` (${pl(w,'week')}${d?' and '+pl(d,'day'):''})`:''}`};
+
+/* ---- Sun times (NOAA method, sea level). Returns UTC milliseconds or null. ---- */
+function sun(n,lat,lon,zen,rise){
+ const R=Math.PI/180,noon=n*DAY+DAY/2-lon*24e4;let t=noon+(zen===null?0:rise?-216e5:216e5);
+ for(let i=0;i<4;i++){
+  const T=(t/DAY+2440587.5-2451545)/36525,L0=mod(280.46646+T*(36000.76983+T*.0003032),360),M=357.52911+T*(35999.05029-.0001537*T),e=.016708634-T*(.000042037+.0000001267*T);
+  const C=Math.sin(M*R)*(1.914602-T*(.004817+.000014*T))+Math.sin(2*M*R)*(.019993-.000101*T)+Math.sin(3*M*R)*.000289,om=125.04-1934.136*T;
+  const lam=L0+C-.00569-.00478*Math.sin(om*R),eps=23+(26+(21.448-T*(46.815+T*(.00059-T*.001813)))/60)/60+.00256*Math.cos(om*R),dec=Math.asin(Math.sin(eps*R)*Math.sin(lam*R)),v=Math.tan(eps*R/2)**2;
+  const eq=4/R*(v*Math.sin(2*L0*R)-2*e*Math.sin(M*R)+4*e*v*Math.sin(M*R)*Math.cos(2*L0*R)-.5*v*v*Math.sin(4*L0*R)-1.25*e*e*Math.sin(2*M*R));
+  const mid=noon-eq*6e4;if(zen===null){t=mid;continue}
+  const c=(Math.cos(zen*R)-Math.sin(lat*R)*Math.sin(dec))/(Math.cos(lat*R)*Math.cos(dec));if(Math.abs(c)>1)return null;
+  t=mid+(rise?-1:1)*Math.acos(c)/R*24e4}
+ return t}
+const MIN=6e4;
+/* when a minor fast ends: how far the sun is below the horizon under each opinion */
+const FE={ym13:[3.7,'13½ minutes, equinox in Yerushalayim'],ym31:[6.5,'31 minutes, summer in Yerushalayim'],ny41:[7.117,'41 minutes, summer in New York'],s85:[8.5,'Sun 8.5° below the horizon'],m50:[0,'50 minutes after sunset']};
+function zmanim(n,S){
+ const a=S.lat,o=S.lon,up=sun(n,a,o,90.833,true),dn_=sun(n,a,o,90.833,false);if(up===null||dn_===null)return null;
+ const g=(dn_-up)/12,rt=dn_+72*MIN,d1=sun(n,a,o,106.1,true),d2=sun(n,a,o,106.1,false),deg=d1!==null&&d2!==null,al=deg?d1:up-72*MIN,mg=((deg?d2:rt)-al)/12,z85=sun(n,a,o,98.5,false),tz=z85??rt;
+ const end=S.hav==='deg'?tz:dn_+ +S.hav*MIN;
+ /* whole minutes, on the careful side: "earliest" and nightfall times round up, "latest" times round down */
+ const U=t=>t===null?null:Math.ceil(t/MIN)*MIN,D=t=>Math.floor(t/MIN)*MIN,noon=up+6*g,SEC=1e3; /* a few seconds of margin: nightfall times a little later, never earlier */
+ return{alos:Math.round(al/MIN)*MIN,fast:D(al),mish:U(sun(n,a,o,100.1,true)),netz:U(up),shmaM:D(al+3*mg),shmaG:D(up+3*g),tefM:D(al+4*mg),tefG:D(up+4*g),chatzos:noon,minG:U(noon+Math.max(g/2,30*MIN)),minGM:U(al+6.5*mg),minK:D(up+9.5*g+5*SEC),minKM:D(al+9.5*mg+5*SEC),plag:U(up+10.75*g),plagM:U(al+10.75*mg),candle:D(dn_-S.cl*MIN),shkia:D(dn_),mil:D(dn_+18*MIN),tzeis:U(tz+10*SEC),fastEnd:U((S.fe==='m50'?dn_+50*MIN:sun(n,a,o,90+(FE[S.fe]||FE.s85)[0],false)??tz)+10*SEC),rt:U(rt+10*SEC),night:(sun(n,a,o,null)+sun(n+1,a,o,null))/2,end:U(end+10*SEC),cham4:D(al+4*mg),cham5:D(al+5*mg)}}
+const ZL=[['alos','Dawn (alos)','עלות השחר','Sun 16.1° below the horizon'],['mish','Earliest tallis and tefillin','משיכיר','Sun 10.1° below the horizon'],['netz','Sunrise (netz)','הנץ החמה',''],['shmaM','Latest Shema, Magen Avraham','סוף זמן ק״ש מג״א',''],['shmaG','Latest Shema, Gra','סוף זמן ק״ש גר״א',''],['tefM','Latest Shacharis, Magen Avraham','סוף זמן תפילה מג״א',''],['tefG','Latest Shacharis, Gra','סוף זמן תפילה גר״א',''],['chatzos','Midday (chatzos)','חצות היום',''],['minG','Earliest Mincha, Gra','מנחה גדולה גר״א','At least 30 minutes after midday'],['minGM','Earliest Mincha, Magen Avraham','מנחה גדולה מג״א',''],['minK','Mincha ketanah, Gra','מנחה קטנה גר״א',''],['minKM','Mincha ketanah, Magen Avraham','מנחה קטנה מג״א',''],['plag','Plag hamincha, Gra','פלג המנחה גר״א',''],['plagM','Plag hamincha, Magen Avraham','פלג המנחה מג״א',''],['shkia','Sunset (shkiah)','שקיעת החמה',''],['mil','Nightfall, ¾ mil','צאת הכוכבים ¾ מיל','18 minutes after sunset'],['tzeis','Nightfall, stars (tzeis)','צאת הכוכבים','Sun 8.5° below the horizon'],['rt','Nightfall, Rabbeinu Tam','צאת הכוכבים ר״ת','72 minutes after sunset'],['night','Midnight (chatzos)','חצות הלילה','']];
+/* times that apply only on certain days */
+function special(n,S){const z=zmanim(n,S),r=[];if(!z)return r;const h=heb(n),H=hol(n),f=H.find(x=>x.k==='f'),t=holy(n),x=holy(n+1);
+ if(h.m===1&&h.d===14){r.push([z.cham4,'Stop eating chametz','סוף זמן אכילת חמץ']);r.push([z.cham5,dow(n)===6?'Get rid of any chametz left':'Burn chametz by','סוף זמן ביעור חמץ'])}
+ if(h.m===1&&h.d===13&&dow(n)===5)r.push([z.cham5,'Burn chametz by (today, as Erev Pesach is Shabbos)','ביעור חמץ']);
+ if(f&&f.he!=='תשעה באב')r.push([z.fast,'Fast begins','תחילת הצום']);
+ if(hol(n+1).some(q=>q.he==='תשעה באב'))r.push([z.shkia,'Tisha B\'Av fast begins','תחילת צום תשעה באב']);
+ if(x){const late=t&&dow(n)!==5;r.push([late?z.end:z.candle,late?'Light candles after':'Candle lighting','הדלקת נרות'])}
+ else if(t)r.push([z.end,(h.m===7&&h.d===10?'Yom Kippur':dow(n)===6?'Shabbos':'Yom Tov')+' ends',dow(n)===6?'צאת השבת':'צאת החג']);
+ if(f&&!x&&f.he!=='תענית בכורות')r.push([f.he==='תשעה באב'&&S.fe!=='m50'?z.tzeis:z.fastEnd,'Fast ends','סוף הצום']);
+ return r.sort((a,b)=>a[0]-b[0])}
+/* a run of Shabbos and Yom Tov days that begins on the evening of day n */
+function block(n,S){if(!holy(n+1)||holy(n))return null;let e=n+1;while(holy(e+1))e++;const z=zmanim(n,S);if(!z)return null;let sh=false,yt=null;for(let i=n+1;i<=e;i++){if(dow(i)===6)sh=true;if(isYT(i)&&!yt)yt=hol(i).find(q=>q.k==='yt')}
+ const nm=yt&&(yt.en==='Pesach, day 7'?'last days of Pesach':yt.en.split(',')[0]);return{n,e,t:z.candle,sh,yt:!!yt,name:yt?(sh?`${nm} and Shabbos`:nm):'Shabbos',end:zmanim(e,S)?.end}}
+/* ---- Time zone of a US zip code, from its state, and its county where a state has two zones ---- */
+const TZS={E:'America/New_York',C:'America/Chicago',M:'America/Denver',P:'America/Los_Angeles'},STZ={};
+for(const[z,l]of[['E','CT DE DC FL GA IN KY ME MD MA MI NH NJ NY NC OH PA RI SC VT VA WV'],['C','AL AR IL IA KS LA MN MS MO NE ND OK SD TN TX WI'],['M','CO ID MT NM UT WY'],['P','CA NV OR WA']])for(const x of l.split(' '))STZ[x]=TZS[z];
+Object.assign(STZ,{AZ:'America/Phoenix',AK:'America/Anchorage',HI:'Pacific/Honolulu',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam',MP:'Pacific/Saipan',AS:'Pacific/Pago_Pago'});
+const CTZ={
+'FL C':'Escambia,Santa Rosa,Okaloosa,Walton,Holmes,Washington,Bay,Jackson,Calhoun,Liberty',
+'IN C':'Gibson,Jasper,Lake,LaPorte,La Porte,Newton,Perry,Porter,Posey,Spencer,Starke,Vanderburgh,Warrick',
+'MI C':'Gogebic,Iron,Dickinson,Menominee',
+'KY C':'Adair,Allen,Ballard,Barren,Breckinridge,Butler,Caldwell,Calloway,Carlisle,Christian,Clinton,Crittenden,Cumberland,Daviess,Edmonson,Fulton,Graves,Grayson,Green,Hancock,Hart,Henderson,Hickman,Hopkins,Livingston,Logan,Lyon,Marshall,McCracken,McLean,Metcalfe,Monroe,Muhlenberg,Ohio,Russell,Simpson,Todd,Trigg,Union,Warren,Webster',
+'TN E':'Anderson,Blount,Bradley,Campbell,Carter,Claiborne,Cocke,Grainger,Greene,Hamblen,Hamilton,Hancock,Hawkins,Jefferson,Johnson,Knox,Loudon,McMinn,Meigs,Monroe,Morgan,Polk,Rhea,Roane,Scott,Sevier,Sullivan,Unicoi,Union,Washington',
+'TX M':'El Paso,Hudspeth','KS M':'Greeley,Hamilton,Sherman,Wallace',
+'NE M':'Arthur,Banner,Box Butte,Chase,Cheyenne,Dawes,Deuel,Dundy,Garden,Grant,Hooker,Keith,Kimball,Morrill,Perkins,Scotts Bluff,Sheridan,Sioux',
+'SD M':'Bennett,Butte,Corson,Custer,Dewey,Fall River,Haakon,Harding,Jackson,Lawrence,Meade,Oglala Lakota,Shannon,Pennington,Perkins,Ziebach',
+'ND M':'Adams,Billings,Bowman,Dunn,Golden Valley,Grant,Hettinger,Sioux,Slope,Stark',
+'ID P':'Benewah,Bonner,Boundary,Clearwater,Idaho,Kootenai,Latah,Lewis,Nez Perce,Shoshone','OR M':'Malheur'};
+const NAVAJO='86020,86033,86035,86044,86045,86053,86054,86502,86503,86504,86505,86506,86507,86508,86510,86511,86512,86514,86515,86520,86535,86538,86540,86544,86545,86547,86549,86556';
+function zipTz(zip,st,county){if(zip==='99546')return'America/Adak';if(st==='AZ'&&NAVAJO.includes(zip))return TZS.M;const c=String(county||'').replace(/ (County|Parish|\(.*)$/i,'').trim().toLowerCase();
+ for(const k in CTZ)if(k.slice(0,2)===st&&CTZ[k].toLowerCase().split(',').includes(c))return TZS[k[3]];return STZ[st]||null}
+const UNIT={minutes:MIN,hours:60*MIN,days:DAY};
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const CITY=`Brooklyn, NY|40.634|-73.985|America/New_York
+New York (Manhattan), NY|40.758|-73.985|America/New_York
+Queens, NY|40.728|-73.82|America/New_York
+Five Towns, NY|40.62|-73.73|America/New_York
+Monsey, NY|41.111|-74.068|America/New_York
+Kiryas Joel, NY|41.342|-74.168|America/New_York
+Lakewood, NJ|40.096|-74.218|America/New_York
+Passaic, NJ|40.857|-74.129|America/New_York
+Teaneck, NJ|40.89|-74.011|America/New_York
+Philadelphia, PA|40.08|-75.22|America/New_York
+Pittsburgh, PA|40.438|-79.92|America/New_York
+Baltimore, MD|39.36|-76.7|America/New_York
+Silver Spring, MD|39.04|-77.03|America/New_York
+Boston, MA|42.336|-71.15|America/New_York
+New Haven, CT|41.308|-72.928|America/New_York
+Cleveland, OH|41.5|-81.52|America/New_York
+Detroit, MI|42.47|-83.22|America/Detroit
+Atlanta, GA|33.82|-84.34|America/New_York
+Miami Beach, FL|25.81|-80.13|America/New_York
+Boca Raton, FL|26.36|-80.13|America/New_York
+Chicago, IL|42|-87.71|America/Chicago
+Milwaukee, WI|43.07|-87.97|America/Chicago
+St. Louis, MO|38.66|-90.34|America/Chicago
+Dallas, TX|32.95|-96.78|America/Chicago
+Houston, TX|29.68|-95.46|America/Chicago
+Denver, CO|39.74|-104.95|America/Denver
+Phoenix, AZ|33.52|-112.07|America/Phoenix
+Las Vegas, NV|36.17|-115.19|America/Los_Angeles
+Los Angeles, CA|34.06|-118.38|America/Los_Angeles
+San Francisco, CA|37.77|-122.42|America/Los_Angeles
+Seattle, WA|47.55|-122.27|America/Los_Angeles
+Toronto, ON|43.72|-79.43|America/Toronto
+Montreal, QC|45.51|-73.61|America/Toronto
+London, UK|51.58|-0.2|Europe/London
+Manchester, UK|53.51|-2.26|Europe/London
+Gateshead, UK|54.955|-1.61|Europe/London
+Antwerp, Belgium|51.21|4.42|Europe/Brussels
+Paris, France|48.86|2.35|Europe/Paris
+Zurich, Switzerland|47.37|8.53|Europe/Zurich
+Vienna, Austria|48.21|16.38|Europe/Vienna
+Johannesburg, South Africa|-26.15|28.08|Africa/Johannesburg
+Melbourne, Australia|-37.87|145|Australia/Melbourne
+Sydney, Australia|-33.89|151.27|Australia/Sydney
+Buenos Aires, Argentina|-34.6|-58.43|America/Argentina/Buenos_Aires
+Mexico City, Mexico|19.43|-99.2|America/Mexico_City
+São Paulo, Brazil|-23.55|-46.66|America/Sao_Paulo`.split('\n').map(l=>{const[a,b,c,d]=l.split('|');return{name:a,lat:+b,lon:+c,tz:d}});
+const dtz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York';
+const c0=CITY.find(c=>c.tz===dtz)||CITY[0];
+const DEF={...c0,cl:18,hav:72,mode:'en',zl:'en',view:'month',h24:false,quiet:true,look:'sun',fe:'m50',ends:1,es:{on:true,amt:1,unit:'hours'},ey:{on:true,amt:1,unit:'hours'},om:{on:true,amt:1,unit:'hours'},rules:[]};
+/* daily zmanim that can ring: off until switched on. op: M = Magen Avraham, G = Gra */
+const ZR0={shma:{on:false,amt:15,op:'M'},tef:{on:false,amt:15,op:'M'},shkia:{on:false,amt:15},tzeis:{on:false,amt:0}};
+/* older saves kept the first reminder as rule r1: turn it into the Erev Shabbos and Erev Yom Tov settings */
+const norm=o=>{const s={...DEF,...o},a=(s.rules||[]).find(x=>x.id==='r1');if(a){const v=on=>({on:a.on&&on,amt:a.amt,unit:a.unit});if(!o.es)s.es=v(a.kind!=='yomtov');if(!o.ey)s.ey=v(a.kind!=='shabbos');s.rules=s.rules.filter(x=>x.id!=='r1')}/* once: move the earlier starting values to 72 minutes for Shabbos and Yom Tov, 50 for the other fasts */
+if(!o.ends){if(s.hav==='deg')s.hav=72;if(s.fe==='ym31')s.fe='m50';s.ends=1}s.zr=Object.fromEntries(Object.keys(ZR0).map(k=>[k,{...ZR0[k],...s.zr?.[k]}]));return s};
+const KEY='luach-v1';let store={S:{},items:[],dirty:[],del:[],seen:0};
+const nat=self.LuachNative; /* present only in the phone app, which keeps its own second copy */
+try{Object.assign(store,JSON.parse((nat?.load&&nat.load())||localStorage.getItem(KEY)||'{}'))}catch{}
+let S=norm(store.S),items=store.items,col=null;
+const local=()=>{store.dirty=[...new Set(store.dirty)];store.S=S;store.items=items;const j=JSON.stringify(store);try{localStorage.setItem(KEY,j)}catch{}try{nat?.save?.(j)}catch{}};
+/* one write at a time; anything that fails is kept as "dirty" and tried again */
+let q=Promise.resolve();
+const push=()=>{q=q.then(async()=>{if(!col)return;for(const id of [...new Set(store.dirty)]){const d=id==='settings'?S:items.find(x=>x.id===id);try{if(d)await col.doc(id).set(JSON.parse(JSON.stringify(d)));store.dirty=store.dirty.filter(x=>x!==id)}catch{return}}
+ for(const id of [...store.del]){try{await col.doc(id).delete();store.del=store.del.filter(x=>x!==id)}catch{return}}local()})};
+let nt;
+const sync=()=>{if(!nat)return;clearTimeout(nt);nt=setTimeout(()=>{const now=Date.now();nat.schedule(JSON.stringify(alerts(now,now+365*DAY).filter(a=>!S.quiet||!resting(a.t)).slice(0,3000).map(a=>({t:a.t,title:a.title,text:a.sub}))))},300)};
+const resting=t=>{const d=dayOf(t);for(let i=d-4;i<=d;i++){const b=block(i,S);if(b&&t>=b.t&&t<b.end)return true}return false};
+const saveS=()=>{store.dirty.push('settings');local();push();sync();setTimeout(tell)};
+const saveI=it=>{const i=items.findIndex(x=>x.id===it.id);i<0?items.push(it):items[i]=it;store.del=store.del.filter(x=>x!==it.id);store.dirty.push(it.id);local();push();sync();setTimeout(tell)};
+const delI=id=>{items=items.filter(x=>x.id!==id);store.dirty=store.dirty.filter(x=>x!==id);store.del.push(id);local();push();sync();setTimeout(tell)};
+
+/* time zone helpers */
+const fC={};const fmt=(o,tz=S.tz)=>fC[tz+JSON.stringify(o)]??=new Intl.DateTimeFormat('en-US',{timeZone:tz,...o});
+const tm=t=>t==null?'—':fmt({hour:'numeric',minute:'2-digit',hour12:!S.h24,...(S.h24?{hourCycle:'h23'}:{})}).format(new Date(t));
+const parts=t=>{const o={};for(const p of fmt({year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date(t)))o[p.type]=+p.value;return o};
+const dayOf=t=>{const p=parts(t);return dn(p.year,p.month,p.day)};
+const off=t=>{const p=parts(t);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(t/1e3)*1e3};
+const wall=(n,hm)=>{const[h,m]=hm.split(':'),w=n*DAY+h*36e5+m*MIN;let t=w-off(w);return w-off(t)};
+const gf=(n,o)=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',...o}).format(new Date(n*DAY));
+const long=n=>gf(n,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+const iso=n=>new Date(n*DAY).toISOString().slice(0,10), uniso=s=>{const[a,b,c]=s.split('-');return dn(+a,+b,+c)};
+const today=()=>dayOf(Date.now());
+const WH=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],WE=['Sun','Mon','Tue','Wed','Thu','Fri','Shab'];
+
+const VERSION=26;
+let tab='cal',sel=today(),form=null;
+const H=(s,t='span',c='')=>`<${t} class="he ${c}" lang="he" dir="rtl">${esc(s)}</${t}>`;
+
+/* planner */
+function on(it,n){const a=it.n;if(n<a)return false;if(n===a)return true;const g=ymd(n),b=ymd(a);
+ switch(it.rep){case'daily':return true;case'weekly':return dow(n)===dow(a);case'monthly':return g[2]===b[2];case'yearly':return g[1]===b[1]&&g[2]===b[2];
+ case'hyear':{const h=heb(a),y=heb(n).y;const m=(h.m===12&&!leap(h.y)&&leap(y))?13:(h.m===13&&!leap(y))?12:h.m;return h2n(y,m,h.d)===n}}return false}
+const on_=n=>items.filter(i=>on(i,n)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const lead=(r)=>`${r.amt} ${+r.amt===1?r.unit.slice(0,-1):r.unit} before`;
+const rules=()=>[{id:'es',kind:'shabbos',title:'Erev Shabbos',...S.es},{id:'ey',kind:'yomtov',title:'Erev Yom Tov',...S.ey},...S.rules];
+const ZRN={shma:['Latest Shema','Latest Shema'],tef:['Latest Shacharis','Latest Shacharis'],shkia:['Shkiah (sunset)','Shkiah'],tzeis:['Nightfall (tzeis)','Nightfall']},OPN={M:'Magen Avraham',G:'Gra'};
+const zkey=k=>S.zr[k].op?k+S.zr[k].op:k;
+function alerts(from,to){const zon=Object.keys(ZRN).filter(k=>S.zr[k].on),out=[],a=dayOf(from)-1,b=dayOf(to),far=Math.ceil(Math.max(1,...[...rules(),...items].map(r=>(r.amt||0)*UNIT[r.unit]/DAY)))+2;
+ for(let n=a;n<=b+far;n++){
+  if(items.length)for(const it of on_(n)){if(!it.rem)continue;if((it.done||[]).includes(n))continue;const st=wall(n,it.time||'09:00'),t=st-it.amt*UNIT[it.unit];if(t>=from&&t<to)out.push({k:it.id+n,t,st,title:it.title,sub:`${gf(n,{weekday:'short',month:'short',day:'numeric'})}${it.time?', '+tm(st):''}`,it})}
+  /* once a year, on the first day of Chol HaMoed (Sunday if that is Shabbos): should Sefirah reminders be on? */
+  const hq=heb(n);if(hq.m===1&&(hq.d===17&&dow(n)!==6||hq.d===18&&dow(n)===0)&&S.omAsk!==hq.y){const t=wall(n,'10:00');if(t>=from&&t<to)out.push({k:'oq'+n,t,st:t,title:S.om.on?'Sefirah reminders are on. Keep them on?':'Turn on Sefirah reminders?',sub:'Open Luach to answer',rule:{id:'oq'}})}
+  const eve=S.om.on&&S.quiet&&holy(n+1)&&!holy(n)?block(n,S):null,later=[];
+  if(eve)for(let i=n+1;i<eve.e;i++)if(omer(i+1))later.push(`${gf(i,{weekday:'long'})} night, day ${omer(i+1)}`);
+  const oc=S.om.on?omer(n+1):0,oz=(oc||later.length)&&zmanim(n,S);
+  if(oz){let t=oz.shkia+S.om.amt*UNIT[S.om.unit],title=`Count Sefirah: ${omerEn(oc||1)}`,sub=`Shkiah was ${tm(oz.shkia)}, nightfall ${tm(oz.tzeis)}`,skip=false;
+   /* with the quiet setting on: Erev Shabbos and Erev Yom Tov ring before candle lighting, nights in the middle of Yom Tov don't ring, and Motzei Shabbos waits until it is over */
+   if(S.quiet){if(holy(n)&&holy(n+1))skip=true;else if(holy(n+1)){t=oz.candle-15*MIN;title=oc?`Tonight after nightfall, count Sefirah: ${omerEn(oc)}`:`Remember to start Sefirah: ${later[0]}`;sub='Early, because the phone stays quiet on Shabbos and Yom Tov'+(later.length>(oc?0:1)?`. Also count ${later.slice(oc?0:1).join('; ')}`:'')}else if(holy(n)&&t<oz.end)t=oz.end+5*MIN}
+   if(!skip&&t>=from&&t<to)out.push({k:'om'+n,t,st:t,title,sub,rule:{id:'om'}})}
+  if(zon.length){const z=zmanim(n,S);if(z)for(const k of zon){const v=S.zr[k],st=z[zkey(k)],t=st-v.amt*MIN;if(st&&t>=from&&t<to)out.push({k:'z'+k+n,t,st,title:`${ZRN[k][1]}${v.amt?' at':':'} ${tm(st)}`,sub:(v.amt?`${v.amt} minutes from now`:'Now')+(v.op?`, ${OPN[v.op]}`:'')+`. ${S.name}`,z:k})}}
+  const bl=block(n,S);if(bl)for(const r of rules()){if(!r.on||r.id==='es'&&bl.yt&&S.ey.on||!(r.kind==='both'||r.kind==='shabbos'&&bl.sh||r.kind==='yomtov'&&bl.yt))continue;let t=bl.t-r.amt*UNIT[r.unit],mv=false;
+   for(let g=0;g<3;g++){const d=dayOf(t);let hit=null;for(let i=d-4;i<=d;i++){const p=block(i,S);if(p&&p.n<bl.n&&t>=p.t&&t<p.end)hit=p}if(!hit)break;t=hit.t-60*MIN;mv=true}
+   if(t>=from&&t<to)out.push({k:r.id+n,t,st:bl.t,nm:bl.name,title:r.id==='es'||r.id==='ey'?`Erev ${bl.name}${r.msg?': '+r.msg:''}`:`${r.title||'Reminder'}: ${bl.name}`,sub:`Candle lighting ${gf(n,{weekday:'short',month:'short',day:'numeric'})}, ${tm(bl.t)}${mv?'. Moved earlier so it is not on Shabbos or Yom Tov':''}`,rule:r})}
+ }return out.sort((x,y)=>x.t-y.t)}
+const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,'');
+function ics(list){const now=Date.now(),e=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n'),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hebrew English luach//EN','CALSCALE:GREGORIAN'];
+ const seen=new Set();for(const a of list||forPhone().map(x=>x.a)){let rr='',dt=['DTSTART:'+stamp(a.t),'DTEND:'+stamp(a.t+5*MIN)],uid=a.k;
+  if(a.it&&['daily','weekly','monthly','yearly'].includes(a.it.rep)){if(seen.has(a.it.id))continue;seen.add(a.it.id);const f=t=>stamp(t+off(t)).replace('Z','');dt=['DTSTART:'+f(a.t),'DTEND:'+f(a.t+5*MIN)];uid=a.it.id;
+   rr='RRULE:FREQ='+a.it.rep.toUpperCase()}
+  L.push('BEGIN:VEVENT','UID:'+uid+'@luach','DTSTAMP:'+stamp(now),...dt,...(rr?[rr]:[]),'SUMMARY:'+e(a.title),'DESCRIPTION:'+e(rr?'':a.sub),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(a.title),'TRIGGER:PT0S','END:VALARM','END:VEVENT')}
+ L.push('END:VCALENDAR');const enc=new TextEncoder();
+ return L.map(l=>{let o='',c=0;for(const ch of l){const w=enc.encode(ch).length;if(c+w>73){o+='\r\n ';c=1}o+=ch;c+=w}return o}).join('\r\n')+'\r\n'}
+
+/* views */
+/* light by day, dark from shkiah until sunrise at the chosen place, whatever the phone's own dark mode says */
+let lookNow='';
+const look=z=>{const now=Date.now(),l=S.look==='sun'?(z&&(now<z.netz||now>=z.shkia)?'dark':'light'):S.look;if(l===lookNow)return;lookNow=l;document.documentElement.dataset.theme=l;document.querySelector('meta[name=theme-color]').content=l==='dark'?'#123a52':'#bfe4f7';try{nat?.dark?.(l==='dark')}catch{}};
+function head(){const now=Date.now(),t=today(),z=zmanim(t,S),nite=z&&now>z.shkia;look(z);const oc=omer(nite?t+1:t);$('hd').innerHTML=esc((nite?'אור ל':'')+hstr(nite?t+1:t))+(oc?` <small>${gem(oc)} לעומר</small>`:'');$('gd').textContent=long(t);
+ let s=t+mod(6-dow(t),7),p=parsha(s);const y=hol(s).find(x=>x.k==='yt'||x.k==='ch');$('par').textContent=p?'פרשת '+ph(p):y?y.s:'';
+ let b=null;for(let n=t-3;n<t+9&&!b;n++){const x=block(n,S);if(x&&x.end>now)b=x}
+ /* on Erev Shabbos and Erev Yom Tov until shkiah: candle lighting and when it ends. Nothing once it has begun. */
+ if(b&&!(b.n===t&&z&&now<z.shkia))b=null;$('next').style.display=b?'':'none';
+ $('next').innerHTML=b?`<span>Candles <b>${tm(b.t)}</b></span><span>${b.sh&&!b.yt?'Shabbos ends':b.e-b.n>1?'Ends '+(dow(b.e)===6?'Shabbos':gf(b.e,{weekday:'short'})):'Yom Tov ends'} <b>${tm(b.end)}</b></span>`:''}
+const seg=(act,v,o,l)=>`<div class="seg" role="group" aria-label="${l}">${o.map(([a,b])=>`<button data-act="${act}" data-v="${a}" aria-pressed="${a===v}">${b}</button>`).join('')}</div>`;
+const cls=n=>(isYT(n)?' yt':dow(n)===6?' sh':dow(n)===5?' fr':'')+(n===today()?' now':'');
+function lit(n){const x=special(n,S).find(a=>a[2]==='הדלקת נרות');return x?tm(x[0]).replace(/ [AP]M/,''):''}
+function cell(n,out){const h=heb(n),g=ymd(n),he=S.mode==='he',all=hol(n).filter(x=>x.s!=='מברכים'),ho=all.some(x=>x.k!=='s')?all.filter(x=>x.k!=='s'):all,p=parsha(n),l=lit(n);
+ const nm=x=>x.k==='rc'?'ר״ח':x.k==='ch'&&x.he!=='הושענא רבה'?'חוה״מ':x.he.startsWith('חנוכה')?'חנוכה':x.he==='עשרה בטבת'?'י׳ טבת':x.he==='ט״ו בשבט'?'ט״ו שבט':x.s;
+ const oc=out?0:omer(n),ev=ho.some(x=>x.he==='ערב פסח')?ho.filter(x=>x.k==='e'):ho.slice(0,2),busy=on_(n).length;
+ return`<button class="c${cls(n)}${out?' out':''}${n===sel?' sel':''}${n===jump?' jump':''}" data-act="pick" data-v="${n}" aria-label="${esc(long(n)+', '+hen(n)+(hol(n).length?', '+hol(n).map(x=>x.en).join(', '):'')+(p?', Parshas '+pe(p):'')+(l?', candle lighting '+l:'')+(omer(n)?', Omer day '+omer(n):'')+(busy?', has plans':''))}"><b class="he hb">${gl(h.d)}</b><span class="ev">${out?'':ev.map(x=>`<em class="he" dir="rtl">${nm(x)}</em>`).join('')+(p?`<em class="he p${ph(p).split(/[ ־]/).some(w=>w.length>5)?' lg':''}" dir="rtl">${ph(p)}</em>`:'')+(hol(n).some(x=>x.s==='מברכים')?'<em class="he om" dir="rtl">מברכים</em>':'')+(oc&&oc!==33?`<em class="he om" dir="rtl">${gem(oc)}<span> לעומר</span></em>`:'')}</span><b class="gr">${g[2]}${busy?'<i class="d" style="display:inline-block;padding:0;margin-inline-start:3px;vertical-align:2px"></i>':''}</b></button>`}
+function dayBox(n,full){const p=parsha(n),wp=parsha(n+mod(6-dow(n),7)),o=omer(n),sp=special(n,S),its=on_(n);
+ return`<section><div class="dayh"><div><h2>${long(n)}</h2>${full?'':`<span class="soft">${hen(n)}</span>`}</div>${H(hstr(n))}</div>
+ ${hol(n).map(x=>`<div class="hol"><span>${esc(x.en)}</span>${H(x.he)}</div>`).join('')}
+ ${p||wp?`<div class="hol"><span>${p?'Parshas':'This week, Parshas'} ${esc(pe(p||wp))}</span>${H('פרשת '+ph(p||wp))}</div>`:''}
+ ${o?`<div class="hol"><span>Omer ${omerEn(o)}, counted the evening before</span>${H(gem(o)+' לעומר')}</div>`:''}
+ ${omer(n+1)?`<div class="hol"><span>This evening after nightfall, count ${omerEn(omer(n+1))}</span>${H(gem(omer(n+1))+' לעומר')}</div>`:''}
+ ${sp.length?`<div class="sp" style="margin:10px 0 0">${sp.map(zrow).join('')}</div>`:''}
+ ${full?slots(n):`<div class="sec" style="margin-top:16px"><div class="top"><h3>Planner</h3><button class="go" data-act="add" data-v="${n}">Add</button></div>${its.length?its.map(i=>itRow(i,n)).join(''):'<p class="soft">Nothing planned for this day.</p>'}</div>
+ <div class="act"><button data-act="zday" data-v="${n}">Zmanim</button><button data-act="open" data-v="${n}">Time slots</button><button data-act="shut">Close</button></div>`}</section>`}
+const hr=h=>S.h24?`${h}:00`:`${h%12||12} ${h<12?'AM':'PM'}`;
+function slots(n){const nowH=n===today()?parts(Date.now()).hour:-1,its=on_(n),sp=special(n,S).map(x=>({h:parts(x[0]).hour,x})),used=new Set([...its.filter(i=>i.time).map(i=>+i.time.slice(0,2)),...sp.map(x=>x.h),nowH]);
+ const row=(l,h,list,tg)=>`<div class="slot${h&&+h.slice(0,2)===nowH?' nowh':''}" data-act="add" data-v="${n}" data-h="${h}"><button data-act="add" data-v="${n}" data-h="${h}" aria-label="Add at ${l}">${l}</button>${h&&+h.slice(0,2)===nowH?`<div class="line" style="top:${(parts(Date.now()).minute/60*100).toFixed(1)}%"><span>${tm(Date.now())}</span></div>`:''}<div>${tg}${list.map(i=>itRow(i,n)).join('')}</div></div>`;
+ let o=row('Any time','',its.filter(i=>!i.time),'');for(let h=0;h<24;h++)if(h>5||used.has(h))o+=row(hr(h),String(h).padStart(2,'0')+':00',its.filter(i=>i.time&&+i.time.slice(0,2)===h),sp.filter(x=>x.h===h).map(({x})=>`<span class="tg">${S.zl==='he'?H(x[2]):esc(x[1])} ${tm(x[0])}</span> `).join(''));
+ return`<p class="soft" style="margin:16px 0 8px">Tap a time slot to plan something. <button data-act="zday" data-v="${n}" style="margin-inline-start:8px">This day's zmanim</button></p>${o}`}
+let sheet=null;
+const openSheet=n=>{sheet=n;form=null;$('dlg').innerHTML=dayBox(n);if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
+const back=()=>{if(sheet!=null)openSheet(sheet);else $('dlg').close()};
+const zrow=([t,en,he])=>`<div class="z">${S.zl==='he'?H(he):`<span>${esc(en)}</span>`}<b>${tm(t)}</b></div>`;
+const ZB={shmaM:['shma','M'],shmaG:['shma','G'],tefM:['tef','M'],tefG:['tef','G'],shkia:['shkia'],tzeis:['tzeis']};
+const bell=k=>{const b=ZB[k];if(!b)return'';const v=S.zr[b[0]],on=v.on&&(!b[1]||v.op===b[1]);return`<button class="bl" data-act="bell" data-v="${k}" aria-pressed="${on}" aria-label="Reminder for this time">${on?`<small dir="ltr">${v.amt?'−'+v.amt+' min':'On'}</small>`:''}<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></svg></button>`};
+function zlist(n){const z=zmanim(n,S);if(!z)return'<p>The sun does not rise or set here on this date, so ask your rav for the times.</p>';const now=Date.now(),nx=n===today()?ZL.map(l=>l[0]).filter(k=>z[k]>now).sort((a,b)=>z[a]-z[b])[0]:'';
+ return`<div${S.zl==='he'?' dir="rtl"':''}>${ZL.map(([k,en,he,s])=>`<div class="z${k===nx?' nx':''}">${S.zl==='he'?`<span>${H(he)}</span>`:`<span>${en}${s?`<small>${s}</small>`:''}</span>`}<span class="zt">${bell(k)}<b dir="ltr">${tm(z[k])}</b></span></div>`).join('')}</div>`}
+const itRow=(i,n)=>{const d=(i.done||[]).includes(n);return`<div class="it${d?' done':''}"><input type="checkbox" id="d${i.id}_${n}" data-act="done" data-v="${i.id}" data-n="${n}" ${d?'checked':''} aria-label="Done: ${esc(i.title)}"><div><b>${esc(i.title)}</b><div class="soft">${i.time?tm(wall(n,i.time)):'Any time'}${i.rem?`, reminder ${lead(i)}`:''}${i.notes?`<br>${esc(i.notes)}`:''}</div></div><button data-act="edit" data-v="${i.id}">Edit</button></div>`};
+const nav=(t,l)=>`<div class="nav"><button data-act="mv" data-v="-1" aria-label="Previous ${l}">‹</button><h2>${t}</h2><button data-act="mv" data-v="1" aria-label="Next ${l}">›</button><button class="t" data-act="now">Today</button></div>`;
+const monthEnds=n=>{const h=heb(n),g=ymd(n),a=S.mode==='he'?h2n(h.y,h.m,1):dn(g[0],g[1],1);return[a,S.mode==='he'?a+mlen(h.y,h.m)-1:dn(g[0],g[1]+1,1)-1]};
+function monthName(n){const[a,b]=monthEnds(n);if(S.mode==='he'){const h=heb(n),x=ymd(a),y=ymd(b);return`${H(`${mh(h.y,h.m)} ${gem(h.y)}`)}<div class="soft">${x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}</div>`}
+ const x=heb(a),y=heb(b);return`${gf(a,{month:'long',year:'numeric'})}<div class="soft">${H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)}</div>`}
+function monthGrid(m){const he=S.mode==='he',[a,b]=monthEnds(m);let c='';for(let n=a-dow(a);n<=b+6-dow(b);n++)c+=cell(n,n<a||n>b);
+ return`<div class="grid${(b+6-dow(b)-(a-dow(a))+1)/7>5?' six':''}" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div>`}
+/* Go to date: the day jumped to is marked with "jump" until another day or month is chosen */
+let jump=null;
+const GM=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HA={1:['nisan','nissan'],2:['iyar','iyyar'],3:['sivan'],4:['tammuz','tamuz'],5:['av'],6:['elul'],7:['tishrei','tishri'],8:['cheshvan','heshvan','marcheshvan'],9:['kislev'],10:['teves','tevet'],11:['shevat','shvat'],12:['adar']};
+/* Reads a typed date: 2027-07-04, 7/4/2027, "4 July 2027", "July 4", "15 Nisan 5787", "Adar II 15 5787" */
+function parseWhen(raw){
+ const s=raw.trim();if(!s)return{err:'Type a date first.'};
+ let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);if(m)return gDate(+m[1],+m[2],+m[3]);
+ m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/);if(m)return gDate(+m[3].length===2?2000+ +m[3]:+m[3],+m[1],+m[2]);
+ const low=s.toLowerCase(),toks=low.split(/[^a-z]+/).filter(Boolean),nums=(s.match(/\d+/g)||[]).map(Number);
+ const yr=nums.find(x=>x>=1000),dy=nums.find(x=>x>=1&&x<=31&&x!==yr);
+ const gi=toks.map(t=>t.length>=3?GM.findIndex(g=>g.toLowerCase().startsWith(t)):-1).find(i=>i>=0);
+ const heAdar=/אדר\s*ב/.test(s)||/adar\s*(ii|2|bet|beit|b)\b/.test(low);
+ let hm=null;
+ if(heAdar)hm=13;
+ else for(const[k,v]of Object.entries(HA))if(toks.some(t=>v.includes(t))){hm=+k;break}
+ if(!hm)for(let k=13;k>=1;k--)if(MH[k]&&s.includes(MH[k].replace(/׳/g,'')))if(!(k===12&&s.includes(MH[13].replace(/׳/g,''))))hm=k,k=0;
+ const cur=heb(sel),curG=ymd(sel);
+ if(gi!==undefined&&gi>=0&&!hm){const d=dy??(nums.length?nums[0]:null);if(!d)return{err:'Add the day, like "July 4 2027".'};return gDate(yr??curG[0],gi+1,d)}
+ if(hm){if(!dy)return{err:'Add the day, like "15 Nisan 5787".'};const y=yr??cur.y;
+  if(!(y>=5000&&y<=6100))return{err:'Type the Hebrew year in digits, like 5787.'};
+  if(!order(y).includes(hm))return{err:`${ME[hm]} is not in Hebrew year ${y}.`};
+  if(dy>mlen(y,hm))return{err:`${ME[hm]} ${y} has ${mlen(y,hm)} days.`};
+  return{n:h2n(y,hm,dy)}}
+ return{err:'Not sure which date that is. Try "4 July 2027", "7/4/2027", or "15 Nisan 5787".'};
+}
+function gDate(y,m,d){if(!(m>=1&&m<=12))return{err:'The month must be from 1 to 12.'};if(!(y>=1900&&y<=2200))return{err:'Type a year from 1900 to 2200.'};
+ if(!(d>=1&&d<=new Date(Date.UTC(y,m,0)).getUTCDate()))return{err:'That day is not in that month.'};return{n:dn(y,m,d)}}
+function openGoto(){const h=heb(sel),mo=[...Array(13)].map((_,i)=>i+1).map(m=>`<option value="${m}"${m===h.m?' selected':''}>${ME[m]} (${MH[m]})</option>`).join(''),dd=[...Array(30)].map((_,i)=>`<option value="${i+1}"${i+1===h.d?' selected':''}>${i+1}</option>`).join('');
+ form=null;sheet=null;
+ $('dlg').innerHTML=`<h2>Go to date</h2>
+ <label class="f"><span>Type a date</span><input id="gQ" type="search" autocomplete="off" enterkeyhint="go" placeholder="4 July 2027, 7/4/2027, 15 Nisan 5787" onkeydown="if(event.key==='Enter'){event.preventDefault();this.closest('dialog').querySelector('[data-act=gotoGo]').click()}"></label>
+ <div class="act"><button class="go" data-act="gotoGo">Go</button></div>
+ <h2 style="margin-top:22px">Or pick a date</h2>
+ <label class="f"><span>English date</span><input id="gEn" type="date" value="${iso(sel)}"></label>
+ <div class="act"><button class="go" data-act="gotoEn">Go to English date</button></div>
+ <label class="f" style="margin-top:14px"><span>Hebrew date</span></label>
+ <div class="r2"><label class="f"><span>Day</span><select id="gHd">${dd}</select></label><label class="f"><span>Month</span><select id="gHm">${mo}</select></label></div>
+ <label class="f"><span>Year</span><input id="gHy" type="number" inputmode="numeric" min="5000" max="6100" value="${h.y}"></label>
+ <div class="act"><button class="go" data-act="gotoHe">Go to Hebrew date</button></div>
+ <p class="soft" id="gmsg" role="alert" style="margin-top:12px"></p>`;if(!$('dlg').open)$('dlg').showModal();setTimeout(()=>$('gQ')?.focus({preventScroll:true}),50)}
+function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
+ const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}<button class="gd go" data-act="goto">Go to date</button></div>`;
+ const other=(a,b)=>{if(he){const x=ymd(a),y=ymd(b);return x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}const x=heb(a),y=heb(b);return H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)};
+ if(S.view==='month')return bar+nav(monthName(sel),'month')+`<div class="cal two">${monthGrid(sel)}<p class="soft">Tap a day to open its planner.</p></div>`;
+ if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
+   c+=`<button class="wk${cls(n)}" ${he?'dir="rtl"':''} data-act="pick" data-v="${n}"><span class="k">${he?`<span class="he">${WH[dow(n)]}</span><b class="he">${gl(hh.d)}</b><span class="soft">${gf(n,{month:'short',day:'numeric'})}</span>`:`${gf(n,{weekday:'short'})}<b>${gg[2]}</b><span class="soft he">${gl(hh.d)} ${mh(hh.y,hh.m)}</span>`}</span><span>${hol(n).map(x=>H(x.he,'div','h')).join('')}${n===b&&p?H('פרשת '+ph(p),'div','h'):''}${omer(n)?H(gem(omer(n))+' לעומר','div'):''}${sp.map(s=>`<div>${S.zl==='he'?H(s[2]):esc(s[1])} <b dir="ltr">${tm(s[0])}</b></div>`).join('')}${on_(n).map(i=>`<div dir="auto">${i.time?tm(wall(n,i.time))+' ':''}${esc(i.title)}</div>`).join('')}<span class="soft" dir="ltr">Sunrise ${tm(zmanim(n,S)?.netz)}, sunset ${tm(zmanim(n,S)?.shkia)}</span></span></button>`}
+  return bar+nav(`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric'})}<div class="soft">${H(`${gem(heb(a).d)} ${mh(heb(a).y,heb(a).m)} – ${gem(heb(b).d)} ${mh(heb(b).y,heb(b).m)}`)}</div>`,'week')+c+'<p class="soft" style="margin-top:12px">Tap a day to open its planner.</p>'}
+ return bar+nav(he?H(hstr(sel)):gf(sel,{month:'long',day:'numeric'}),'day')+dayBox(sel,true)}
+let loc=false;
+function zV(){const sp=special(sel,S);return`<div class="bar">${seg('zl',S.zl,[['en','English'],['he','<span class="he">עברית</span>']],'Zmanim language')}<button data-act="print" data-v="zman">Print zmanim</button></div><button class="loc" data-act="loc" aria-expanded="${loc}"><span>${esc(S.name)}</span><span class="soft">${loc?'Close':'Change location'}</span></button>${loc?`<div class="au" style="margin:0 0 12px">${zipBox('zipz')}<label class="f" style="margin:0"><span>Or a city</span><select id="cityz" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${!S.zip&&!CITY.some(c=>c.name===S.name)?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>`:''}${nav(`${gf(sel,{weekday:'short',month:'short',day:'numeric'})}<div class="soft">${H(hstr(sel))}</div>`,'day')}${sp.length?`<div class="sp" ${S.zl==='he'?'dir="rtl"':''}>${sp.map(zrow).join('')}</div>`:''}${zlist(sel)}<p class="soft" style="margin-top:14px">Calculated for sea level at ${esc(S.name)}. Magen Avraham times count from dawn to nightfall at 16.1° (72 minutes where the sun does not go that low). Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.</p>`}
+const nextUp=k=>{if(!S[k].on)return'Off';const x=alerts(Date.now(),Date.now()+(k==='om'?380:240)*DAY).find(a=>a.rule?.id===k);return x?k==='om'?`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)}`:`Next: ${gf(dayOf(x.t),{weekday:'long',month:'short',day:'numeric'})}, ${tm(x.t)} (${x.nm}, candles ${tm(x.st)})`:''};
+const auto=(k,name,every)=>{const v=S[k];return`<div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="${k}on" data-au="${k}" data-f="on" ${v.on?'checked':''}><b>${name}</b><span class="soft">${every}</span></label>
+ <div class="r2"><input id="${k}amt" data-au="${k}" data-f="amt" type="number" min="1" max="365" value="${v.amt}" aria-label="${name}: how long before"><select id="${k}unit" data-au="${k}" data-f="unit" aria-label="${name}: unit">${units(v.unit)}</select></div>
+ <p style="margin-top:8px">before candle lighting</p><label class="f" style="margin:10px 0 8px"><span>What should it remind you to do?</span><textarea id="${k}msg" data-au="${k}" data-f="msg" rows="2" maxlength="200" dir="auto" placeholder="${k==='es'?'Turn on the hot plate, set the timers':'Make eruv tavshilin, light a yahrzeit candle'}">${esc(v.msg||'')}</textarea></label><p class="soft" id="${k}nx">${esc(nextUp(k))}</p></div>`};
+/* iPhone web app: reminders go into Apple Calendar as a calendar file, only the ones not sent before */
+const ios=!nat&&self.LUACH_WEB&&(/iPhone|iPad/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const REP=['daily','weekly','monthly','yearly'];
+/* daily zmanim go into a calendar only up to the end of next month, so they don't fill it for a year */
+const zEnd=()=>{const g=ymd(today());return dn(g[0],g[1]+2,1)};
+const forPhone=()=>{const now=Date.now(),seen=new Set(),out=[];for(const a of alerts(now,now+365*DAY)){if(a.z&&dayOf(a.t)>=zEnd())continue;if(S.quiet&&resting(a.t))continue;const rep=a.it&&REP.includes(a.it.rep),id=rep?[a.it.id,a.it.rep,a.it.n,a.it.time,a.it.amt,a.it.unit,a.title].join('|'):a.k+'|'+a.t+'|'+a.title;if(!seen.has(id)){seen.add(id);out.push({id,a,rep})}}return out};
+const unsent=()=>{const d=new Set((store.sent||[]).map(x=>x.id));return forPhone().filter(x=>!d.has(x.id))};
+/* reminders already in Apple Calendar that were since deleted or changed here: only the person can remove those */
+const stale=()=>{if(!ios||!store.sent?.length)return[];const now=Date.now(),d=new Set(forPhone().map(x=>x.id));return store.sent.filter(x=>(x.rep||x.t>now)&&!d.has(x.id)&&!items.some(i=>x.id.startsWith(i.id+i.n+'|')&&(i.done||[]).includes(i.n)))};
+const openCal=(t,l)=>`<a class="btn" href="calshow:${Math.floor(Math.max(t,Date.now())/1e3)-978307200}">${l}</a>`;
+let was=0;
+const tell=()=>{if(!ios)return;const x=stale(),more=x.length>was;was=x.length;if(!more)return;const one=x[x.length-1];
+ say(x.length===1?`<b>Delete it in Apple Calendar too</b><br><span style="font-size:14px">The old "${esc(one.title)}" is still there and will ring.</span>`:`<b>${x.length} old reminders are still in Apple Calendar</b><br><span style="font-size:14px">They will ring until you delete them there. The list is under Reminders.</span>`,`<div style="display:grid;gap:6px">${openCal(one.t,'Open Calendar')}${undo?'<button data-act="undo">Undo</button>':'<button data-act="ok">OK</button>'}</div>`)};
+const staleBox=()=>{const x=stale();if(!x.length)return'';return`<div class="sp" style="margin-top:12px;padding:12px 14px"><b>Delete ${x.length===1?'this':'these'} in Apple Calendar</b>${x.length>6?`<p style="font-size:14px;margin-top:4px">There are ${x.length} old reminders. If you put them in a calendar of their own, delete that whole calendar in Apple Calendar, then tap below.</p><button style="margin-top:8px" data-act="calall">I deleted them, add all again</button>`
+ :x.map(i=>`<div class="z" style="gap:8px"><span>${esc(i.title)}<small>${i.rep?'Repeats':new Date(i.t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></span><span style="display:flex;gap:6px;flex:none">${openCal(i.t,'Open')}<button data-act="gone" data-v="${esc(i.id)}">Deleted</button></span></div>`).join('')}</div>`};
+const iosBox=()=>{const n=unsent().length;return staleBox()+`<p style="margin-top:8px">Add your reminders to Apple Calendar once, and they ring even when Luach is closed.</p>
+ <button class="go" style="margin-top:12px;width:100%" data-act="cal" ${n?'':'disabled'}>${n?`Add ${n} reminder${n===1?'':'s'} to Apple Calendar`:'All reminders have been added'}</button>
+ <p class="soft" style="margin-top:8px">When the calendar opens, tap Add All. If you see a list of apps instead, choose Calendar, or save it to Files and open it from there.</p>
+ <p class="soft" style="margin-top:8px">It covers the coming year, except daily zmanim, which go to the end of next month. Tap again after you add or change something, and only what is new is added. If you delete or change one here, Luach will remind you to delete the old one in Apple Calendar.</p><p class="soft" style="margin-top:8px">Tip: if it asks which calendar to use, choose one of its own, such as a new calendar named Luach. That makes everything easy to clear later.</p>
+ ${store.sent?.length?'<button style="margin-top:8px" data-act="calall">Did not work? Add all again</button>':''}`};
+const zrNext=()=>{if(!Object.keys(ZRN).some(k=>S.zr[k].on))return'Switch on the ones you want.';const n=Date.now(),x=alerts(n,n+6*DAY).find(a=>a.z&&!(S.quiet&&resting(a.t)));return(x?`Next: ${gf(dayOf(x.t),{weekday:'long'})}, ${tm(x.t)} (${esc(x.title)}).`:'')+(S.quiet?' None on Shabbos or Yom Tov.':'')+(nat?'':' Added to your calendar up to the end of next month, so add again each month.')};
+function pV(){return`<div class="two2"><div><h2>Automatic reminders</h2><p class="soft" style="margin-top:4px">Set these once. The time moves by itself as candle lighting changes.</p>${auto('es','Erev Shabbos','every week')}${auto('ey','Erev Yom Tov','every Yom Tov')}
+ <div class="au"><label class="ck" style="margin:0"><input type="checkbox" id="omon" data-au="om" data-f="on" ${S.om.on?'checked':''}><b>Sefiras HaOmer</b><span class="soft">every night</span></label>
+ <div class="r2"><input id="omamt" data-au="om" data-f="amt" type="number" min="1" max="365" value="${S.om.amt}" aria-label="Sefirah: how long after shkiah"><select id="omunit" data-au="om" data-f="unit" aria-label="Sefirah: unit">${['minutes','hours'].map(x=>`<option ${x===S.om.unit?'selected':''}>${x}</option>`).join('')}</select></div>
+ <p style="margin-top:8px">after shkiah</p><p class="soft">Before Shabbos and Yom Tov it reminds you early, 15 minutes before candle lighting.</p><p class="soft" id="omnx">${esc(nextUp('om'))}</p></div>
+ <div class="au" id="zrbox"><b>Zmanim</b> <span class="soft">every day</span>${Object.keys(ZRN).map(k=>{const v=S.zr[k];return`<div class="zr"><label class="ck" style="margin:0"><input type="checkbox" id="zr${k}" data-zr="${k}" ${v.on?'checked':''}><span>${ZRN[k][0]}</span></label>${v.on?`<div class="${v.op?'r2':''}">${sel1('za'+k,String(v.amt),[0,5,10,15,20,30,45,60].map(x=>[String(x),x?x+' min before':'At the time'])).replace('<select','<select data-zr="'+k+'" aria-label="When"')}${v.op?sel1('zo'+k,v.op,[['M','Magen Avraham'],['G','Gra']]).replace('<select','<select data-zr="'+k+'" aria-label="Opinion"'):''}</div>`:''}</div>`}).join('')}<p class="soft" id="zrnx" style="margin-top:8px">${zrNext()}</p></div>
+ <div class="sec"><div class="top"><h3>Extra reminders</h3><button data-act="rule">Add</button></div>${S.rules.length?S.rules.map(r=>`<div class="it"><input type="checkbox" id="on${r.id}" data-act="ron" data-v="${r.id}" ${r.on?'checked':''} aria-label="Reminder on"><div><b>${esc(r.title||'Reminder')}</b><div class="soft">${lead(r)} every ${({both:'Shabbos and Yom Tov',shabbos:'Shabbos',yomtov:'Yom Tov'})[r.kind]}</div></div><button data-act="rule" data-v="${r.id}">Edit</button></div>`).join(''):'<p class="soft">For a second alert, such as 2 days before to order fish.</p>'}</div></div>
+ <div><h2>Ringing on this phone</h2>${nat?'<p style="margin-top:8px">Reminders ring with your phone\'s notification sound, even when the app is closed. Open the app at least once a year to keep them going.</p>':ios?iosBox():`<p style="margin-top:8px">This web version rings only while it is open on your screen.</p>${canSave()?'<p style="margin-top:8px">To ring when it is closed, save the reminders once and open the file with the calendar app already on your phone. It covers every Erev Shabbos, Erev Yom Tov, Sefirah and planner reminder for a year, and zmanim to the end of next month.</p><button style="margin-top:12px;width:100%" data-act="ics">Save a year of reminders</button><p class="soft" style="margin-top:8px">Save again if you change the times, your planner or your city.</p>':''}`}</div></div>`}
+function sV(){const cust=!S.zip&&!CITY.some(c=>c.name===S.name);return`<div class="two2"><section><h2>Your location</h2><p class="soft" style="margin:8px 0 4px">US zip code</p>${zipBox('zips')}<label class="f" style="margin-top:4px"><span>Or a city</span><select id="city" data-ch="city">${S.zip?`<option value="z" selected>${esc(S.name)}</option>`:''}${CITY.map((c,i)=>`<option value="${i}" ${c.name===S.name?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="x" ${cust?'selected':''}>Somewhere else</option></select></label>
+ ${cust?`<label class="f"><span>Place name</span><input id="pn" data-ch="name" value="${esc(S.name)}"></label><div class="r2"><label class="f"><span>Latitude</span><input id="la" data-ch="lat" inputmode="text" value="${S.lat}"></label><label class="f"><span>Longitude (west is minus)</span><input id="lo" data-ch="lon" inputmode="text" value="${S.lon}"></label></div><label class="f"><span>Time zone</span><select id="tz" data-ch="tz">${(Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):[S.tz]).concat(S.tz).filter((x,i,a)=>a.indexOf(x)===i).map(z=>`<option ${z===S.tz?'selected':''}>${z}</option>`).join('')}</select></label>`:''}
+ ${!nat&&self===top&&navigator.geolocation?'<button style="margin-top:14px" data-act="geo">Use my phone\'s location</button>':''}<p id="msg" class="soft" style="margin-top:10px" role="status"></p></section>
+ <section><h2>Times</h2><label class="f"><span>Light candles before sunset</span><select id="cl" data-ch="cl">${[15,18,20,22,24,30,40].map(x=>`<option value="${x}" ${x===+S.cl?'selected':''}>${x} minutes</option>`).join('')}</select></label>
+ <label class="f"><span>Shabbos, Yom Tov and Yom Kippur end</span><select id="hav" data-ch="hav">${[['deg','When the sun is 8.5° below the horizon'],[42,'42 minutes after sunset'],[50,'50 minutes after sunset'],[60,'60 minutes after sunset'],[72,'72 minutes after sunset']].map(([a,b])=>`<option value="${a}" ${String(a)===String(S.hav)?'selected':''}>${b}</option>`).join('')}</select></label>
+ <label class="f"><span>Fasts end (other than Yom Kippur)</span><select id="fe" data-ch="fe">${Object.entries(FE).map(([k,v])=>`<option value="${k}" ${k===S.fe?'selected':''}>${v[1]}</option>`).join('')}</select></label>
+ <label class="f"><span>Colors</span><select id="look" data-ch="look">${[['sun','Light by day, dark after shkiah'],['light','Always light'],['dark','Always dark']].map(([a,b])=>`<option value="${a}" ${a===S.look?'selected':''}>${b}</option>`).join('')}</select></label>
+ <label class="ck"><input type="checkbox" id="h24" data-ch="h24" ${S.h24?'checked':''}>24-hour clock</label><label class="ck"><input type="checkbox" id="quiet" data-ch="quiet" ${S.quiet?'checked':''}>Keep this page silent on Shabbos and Yom Tov</label></section></div>
+ <div class="sec"><h2>Print</h2><p style="margin-top:6px">Print the calendar or the zmanim for a day, a week or a month.${ios?' When the list opens, scroll down and tap Print. You can also save it or send it to someone.':''}</p><button style="margin-top:10px" data-act="print" data-v="cal">Print</button></div>
+ <div class="sec"><h2>Moving around the month</h2><p style="margin-top:6px">Slide up for the next month and down for the one before. The month moves with your finger. Slide left for next year and right for last year.</p></div>
+ <div class="sec"><h2>Put it on your home screen</h2><p style="margin-top:6px">${nat?'This is already an app on your phone.':/iPhone|iPad/.test(navigator.userAgent)?'In Safari, tap the Share button, then "Add to Home Screen", then "Add".':'Open the link in Chrome, tap the three dots, then "Add to Home screen".'} Your planner is private to you: people you send the calendar to start with an empty one.</p></div>
+ <p class="soft sec">Holidays and parshiyos follow the schedule for outside Israel. Modern Israeli holidays are left out. Zip code locations: GeoNames, CC BY 4.0.</p><p class="soft" style="margin-top:10px">Luach version ${VERSION}</p>`}
+let dl=null;const canSave=()=>dl||self===top;
+let busy=false;function draw(){if(busy)return;busy=true;try{paint()}finally{busy=false}}
+/* where a small screen can't hold a day's names, make that day's text slightly smaller */
+const fit=(list=document.querySelectorAll('.ev'))=>{let L=[...list].filter(e=>e.childElementCount);for(const e of L)e.classList.remove('t','u','one','dot');for(const k of['t','u','one','dot']){L=L.filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth);if(!L.length)return;for(const e of L)e.classList.add(k)}};
+addEventListener('resize',()=>{fit();ready={};prepare()});document.fonts?.ready.then(()=>{fit();ready={};prepare()});
+function paint(){if(sl){clearTimeout(sl.tm);sl=null}ready={};prepare();document.body.classList.toggle('mon',tab==='cal'&&S.view==='month');head();$('main').innerHTML=({cal:calV,zmanim:zV,plan:pV,set:sV})[tab]();document.querySelectorAll('nav button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));fit();if(sheet!=null&&!form&&$('dlg').open)$('dlg').innerHTML=dayBox(sheet)}
+
+/* printing */
+const hx=(t,c='')=>H(t,'span',c),bare=t=>tm(t).replace(/ [AP]M/,''),tint=n=>isYT(n)?'p-y':dow(n)===6?'p-s':dow(n)===5?'p-f':'';
+const range=(n,much)=>much==='day'?[n,n]:much==='week'?[n-dow(n),n-dow(n)+6]:monthEnds(n);
+const spText=(n,he)=>special(n,S).map(x=>`${he?hx(x[2]):esc(x[1])} <b>${bare(x[0])}</b>`).join('<br>');
+const ZS={alos:'Dawn (alos)',mish:'Tallis, tefillin',netz:'Sunrise',shmaM:'Shema M.A.',shmaG:'Shema Gra',tefM:'Shacharis M.A.',tefG:'Shacharis Gra',chatzos:'Chatzos',minG:'Mincha gedolah',minK:'Mincha ketanah',plag:'Plag',shkia:'Shkiah',tzeis:'Nightfall',rt:'R. Tam'};
+const ZP=ZL.filter(l=>ZS[l[0]]);
+function printPage(o){const[a,b]=range(o.n,o.much),he=S.mode==='he',zh=o.zl==='he',names=n=>hol(n).map(x=>hx(x.he)).concat(parsha(n)?[hx('פרשת '+ph(parsha(n)))]:[],omer(n)?[hx(gem(omer(n))+' לעומר')]:[]).join('<br>'),plans=n=>o.plan?on_(n).map(i=>`• ${i.time?bare(wall(n,i.time))+' ':''}${esc(i.title)}`).join('<br>'):'';
+ const hb=o.much==='day'?hstr(a):heb(a).m===heb(b).m?`${mh(heb(a).y,heb(a).m)} ${gem(heb(a).y)}`:`${mh(heb(a).y,heb(a).m)} – ${mh(heb(b).y,heb(b).m)} ${gem(heb(b).y)}`,
+  en=o.much==='day'?long(a):o.much==='week'?`${gf(a,{month:'long',day:'numeric'})} – ${gf(b,{month:'long',day:'numeric',year:'numeric'})}`:he?`${gf(a,{month:'short',day:'numeric'})} – ${gf(b,{month:'short',day:'numeric',year:'numeric'})}`:gf(a,{month:'long',year:'numeric'});
+ let c='';
+ if(o.what==='cal'){
+  if(o.much==='month'){const x=a-dow(a),y=b+6-dow(b);let q='';for(let n=x;n<=y;n++){const out=n<a||n>b;q+=`${dow(n)===0?'<tr>':''}<td class="${out?'p-o':tint(n)}"><div class="p-t">${hx(gl(heb(n).d))}<span>${ymd(n)[2]}</span></div>${out?'':[names(n),spText(n),plans(n)].filter(Boolean).join('<br>')}</td>${dow(n)===6?'</tr>':''}`}
+   c=`<table class="p-m${(y-x+1)/7>5?' p-six':''}" dir="${he?'rtl':'ltr'}"><tr>${(he?WH.map(w=>hx(w)):['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Shabbos']).map(w=>`<th>${w}</th>`).join('')}</tr>${q}</table>`}
+  else if(o.much==='week'){let q='';for(let n=a;n<=b;n++)q+=`<tr class="${tint(n)}" style="height:74pt"><td style="width:19%"><b style="font-size:13pt">${dow(n)===6?'Shabbos':gf(n,{weekday:'long'})}</b><br>${gf(n,{month:'long',day:'numeric'})}<br>${hx(`${gem(heb(n).d)} ${mh(heb(n).y,heb(n).m)}`)}</td><td style="width:31%">${[names(n),spText(n)].filter(Boolean).join('<br>')}</td><td>${plans(n)}</td></tr>`;c=`<table><tr><th>Day</th><th>Today</th><th>Plans</th></tr>${q}</table>`}
+  else{const its=on_(a);let q='';for(let h=6;h<23;h++)q+=`<tr><td>${hr(h)}</td><td>${o.plan?its.filter(i=>i.time&&(+i.time.slice(0,2)===h||h===6&&+i.time.slice(0,2)<6||h===22&&+i.time.slice(0,2)>22)).map(i=>`${tm(wall(a,i.time))} ${esc(i.title)}`).join('<br>'):''}</td></tr>`;
+   c=`<p>${[names(a),spText(a)].filter(Boolean).join('<br>')}</p>${o.plan&&its.some(i=>!i.time)?`<p>${its.filter(i=>!i.time).map(i=>'• '+esc(i.title)).join('<br>')}</p>`:''}<table class="p-h">${q}</table>`}
+ }else if(o.much==='day'){const z=zmanim(a,S);c=z?`<table class="p-d" dir="${zh?'rtl':'ltr'}">${special(a,S).map(x=>`<tr class="p-s"><td>${zh?hx(x[2]):esc(x[1])}</td><td dir="ltr">${tm(x[0])}</td></tr>`).join('')}${ZL.map(([k,e,h])=>`<tr><td>${zh?hx(h):e}</td><td dir="ltr">${tm(z[k])}</td></tr>`).join('')}</table>`:'<p>No sunrise or sunset here on this date.</p>'}
+ else{let q='';for(let n=a;n<=b;n++){const z=zmanim(n,S)||{};q+=`<tr class="${tint(n)}"><td>${dow(n)===6?'Shab':gf(n,{weekday:'short'})} ${ymd(n)[1]}/${ymd(n)[2]} ${hx(gl(heb(n).d))}</td>${ZP.map(([k])=>`<td dir="ltr">${bare(z[k])}</td>`).join('')}<td class="p-sp">${spText(n,zh)}</td></tr>`}
+  c=`<table class="p-z" dir="${zh?'rtl':'ltr'}"><tr><th>${zh?hx('יום'):'Day'}</th>${ZP.map(([k,,h])=>`<th>${zh?hx(h):ZS[k]}</th>`).join('')}<th>${zh?hx('זמנים נוספים'):'Also today'}</th></tr>${q}</table>`}
+ return`<h1><span>${o.what==='zman'?(zh?hx('זמנים')+' ':'Zmanim, '):''}${en}</span>${hx(hb)}</h1><p>${esc(S.name)}</p>${c}<footer>${o.what==='zman'||o.much!=='day'?`Times for ${esc(S.name)}, sea level. Candle lighting ${S.cl} minutes before sunset. Leave a couple of minutes to spare, and follow your rav or shul's luach where it differs.`:''}</footer>`}
+let po=null;
+const sel1=(id,v,o)=>`<select id="${id}">${o.map(([a,b])=>`<option value="${a}" ${a===v?'selected':''}>${b}</option>`).join('')}</select>`;
+function openPrint(what){po={what,much:what==='cal'?S.view:'day'};form=null;sheet=null;$('dlg').innerHTML=`<h2>Print</h2>
+ <label class="f"><span>What</span>${sel1('pw',po.what,[['cal','Calendar'],['zman','Zmanim']])}</label><label class="f"><span>How much</span>${sel1('pm',po.much,[['day','One day'],['week','One week'],['month','One month']])}</label>
+ <label class="f"><span>Starting from the day, week or month of</span><input id="pd" type="date" value="${iso(sel)}"></label>
+ <label class="f" id="pzl"><span>Zmanim in</span>${sel1('pz',S.zl,[['en','English'],['he','Hebrew']])}</label><label class="ck" id="ppl"><input type="checkbox" id="pp" checked>Include my planner</label>
+ <div class="act"><button data-act="shut">Cancel</button><button class="go" data-act="doprint">Print</button></div>`;if(!$('dlg').open)$('dlg').showModal();pshow()}
+const pshow=()=>{if(!$('pw'))return;const z=$('pw').value==='zman';$('pzl').style.display=z?'':'none';$('ppl').style.display=z?'none':''};
+/* iPhone: draw the finished page as a PDF and hand it to the share sheet, which has Print, Save and Send */
+function pagePdf(wide){const box=$('print'),K=2.5,W=wide?960:720;box.style.width=W+'px';document.body.classList.add('shoot');
+ try{const o=box.getBoundingClientRect(),H=Math.ceil(box.scrollHeight),cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;const x=cv.getContext('2d');x.scale(K,K);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';x.textAlign='left';
+  const els=[...box.querySelectorAll('*')].filter(e=>e.tagName!=='STYLE');
+  for(const e of els){const c=getComputedStyle(e),q=e.getBoundingClientRect();if(c.backgroundColor!=='rgba(0, 0, 0, 0)'&&c.backgroundColor!=='transparent'){x.fillStyle=c.backgroundColor;x.fillRect(q.left-o.left,q.top-o.top,q.width,q.height)}}
+  x.strokeStyle='#8aa3b1';x.lineWidth=.8;for(const e of box.querySelectorAll('td,th')){const q=e.getBoundingClientRect();x.strokeRect(q.left-o.left,q.top-o.top,q.width,q.height)}
+  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),g=document.createRange();let t;
+  while(t=w.nextNode()){const e=t.parentElement;if(e.tagName==='STYLE')continue;const c=getComputedStyle(e);x.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;x.fillStyle=c.color;x.direction=/[\u0590-\u05ff]/.test(t.data)?'rtl':'ltr';
+   for(const m of t.data.matchAll(/\S+/g)){g.setStart(t,m.index);g.setEnd(t,m.index+m[0].length);const q=g.getClientRects()[0];if(!q)continue;const f=x.measureText(m[0]),A=f.fontBoundingBoxAscent??q.height*.8,D=f.fontBoundingBoxDescent??q.height*.2;x.fillText(m[0],q.left-o.left,q.top-o.top+(q.height-A-D)/2+A)}}
+  const jpg=atob(cv.toDataURL('image/jpeg',.93).split(',')[1]),PW=wide?792:612,PH=wide?612:792,M=30,z=Math.min((PW-2*M)/W,(PH-2*M)/H),iw=(W*z).toFixed(2),ih=(H*z).toFixed(2),ix=((PW-W*z)/2).toFixed(2),iy=(PH-M-H*z).toFixed(2),draw=`q ${iw} 0 0 ${ih} ${ix} ${iy} cm /I Do Q`;
+  let out='%PDF-1.4\n';const at=[],obj=b=>{at.push(out.length);out+=`${at.length} 0 obj\n${b}\nendobj\n`};
+  obj('<</Type/Catalog/Pages 2 0 R>>');obj('<</Type/Pages/Kids[3 0 R]/Count 1>>');obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`);
+  obj(`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n${jpg}\nendstream`);obj(`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
+  const xr=out.length;out+=`xref\n0 6\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+  return new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:'application/pdf'})}finally{document.body.classList.remove('shoot');box.style.width=''}}
+function doPrint(){const o={what:$('pw').value,much:$('pm').value,n:$('pd').value?uniso($('pd').value):sel,zl:$('pz').value,plan:$('pp').checked},wide=o.what==='cal'?o.much==='month':o.much!=='day';
+ $('print').innerHTML=`<style>@page{size:${wide?'landscape':'portrait'};margin:10mm}</style>`+printPage(o);$('dlg').close();const name=`Luach ${o.what==='cal'?'calendar':'zmanim'}`;
+ if(ios){try{const f=new File([pagePdf(wide)],name+'.pdf',{type:'application/pdf'});if(navigator.canShare?.({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')say('The page did not open. Please try again.')});return}const u=URL.createObjectURL(f);location.href=u;return}catch(e){say('The page could not be made. Please try again.');return}}
+ try{if(nat){if(nat.print)nat.print(name,wide);else say('Install the newest Luach to print.')}else if(self.print)self.print();else throw 0}catch{say('Printing did not open. Try it from Luach in Safari or Chrome.')}}
+
+/* Minyan button: asks "next or closest", then opens GoDaven set to where the phone is, one mile and the tefillah for this time of day.
+   With a start and end time GoDaven lists the next minyan first; without them it lists the closest place first. */
+const tefNow=(t=Date.now())=>{const z=zmanim(dayOf(t),S);if(!z){const h=parts(t).hour;return h<3||h>=17?'mariv':h<12?'shachris':'mincha'}return t<z.alos&&parts(t).hour<3||t>=z.shkia?'mariv':t<z.chatzos?'shachris':'mincha'};
+let mAt=null,mPick='',mTurn=0,mtm=0;
+/* la is null when there is no location (refused, off or slow): search around the city set in Luach */
+const mFound=(la,lo)=>{if(mAt||!mTurn)return;clearTimeout(mtm);mAt=la==null?[S.name,S.lat,S.lon,true]:['My location',+la.toFixed(4),+lo.toFixed(4)];mOpen()};
+self.luachAt=mFound;
+function mOpen(){if(!mAt||!mPick)return;const now=new Date(),city=mAt[3],p=city?parts(+now):{hour:now.getHours(),minute:now.getMinutes()},wd=city?dow(today()):now.getDay(),d2=x=>String(x).padStart(2,'0'),
+ when=mPick==='next'?`&next_minyan_day=${wd}&start=${d2(p.hour%24)}:${d2(p.minute)}&end=${p.hour%24<3?'05:00':'23:59'}`:'',u=`https://www.godaven.com/search?mode=location&address=${encodeURIComponent(mAt[0])}${when}&lat=${mAt[1]}&lng=${mAt[2]}&distance=1&tefillah=${tefNow()}`;
+ mTurn=0;mPick='';$('dlg').close();
+ if(!nat)location.href=u;else if(!nat.open)say('Install the newest Luach to find a minyan.');else if(!nat.open(u))say('GoDaven did not open. This phone may have no web browser.')}
+function goMinyan(){mAt=null;mPick='';mTurn=1;form=null;sheet=null;const o=(v,a,b)=>`<button class="mq" data-act="mpick" data-v="${v}"><b>${a}</b><span>${b}</span></button>`;
+ $('dlg').innerHTML=`<h2>Which minyan?</h2>${o('next','Next minyan','Starting soonest')}${o('near','Closest minyan','Shortest distance')}<p class="soft" style="margin-top:12px">Within 1 mile, on GoDaven.</p>`;if(!$('dlg').open)$('dlg').showModal();
+ clearTimeout(mtm);mtm=setTimeout(()=>mFound(null),45000);
+ if(nat?.locate)nat.locate();else if(!nat&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>mFound(p.coords.latitude,p.coords.longitude),()=>mFound(null),{enableHighAccuracy:false,timeout:6000,maximumAge:300000});else mFound(null)}
+$('dlg').addEventListener('close',()=>{mTurn=0;mPick=''});
+
+/* forms */
+const units=u=>['minutes','hours','days'].map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('');
+function show(f){form=f;const v=f.v;$('dlg').innerHTML=f.t==='item'?`<form id="fm"><h2>${f.isNew?'Add to planner':'Edit'}</h2><label class="f"><span>What</span><input id="ti" name="title" required maxlength="120" dir="auto" value="${esc(v.title)}"></label>
+ <div class="r2"><label class="f"><span>Date</span><input id="dt" name="date" type="date" required value="${iso(v.n)}"></label><label class="f"><span>Time (optional)</span><input id="tm" name="time" type="time" value="${esc(v.time)}"></label></div><p class="soft" id="hdate" style="margin-top:6px">${H(hstr(v.n))}</p>
+ <label class="f"><span>Repeat</span><select id="rp" name="rep">${[['','Does not repeat'],['daily','Every day'],['weekly','Every week'],['monthly','Every month, English date'],['yearly','Every year, English date'],['hyear','Every year, Hebrew date']].map(([a,b])=>`<option value="${a}" ${a===v.rep?'selected':''}>${b}</option>`).join('')}</select></label><p class="soft" id="adar" style="margin-top:6px"></p>
+ <label class="ck"><input type="checkbox" id="rm" name="rem" ${v.rem?'checked':''}>Remind me</label><div class="r2"><input id="am" name="amt" aria-label="How long before" type="number" min="0" max="365" step="1" required value="${v.amt}"><select id="un" name="unit" aria-label="Unit">${units(v.unit)}</select></div><p class="soft" style="margin-top:6px">How long before. With no time set, it counts back from 9:00 AM.</p>
+ <label class="f"><span>Notes</span><textarea id="no" name="notes" rows="2" dir="auto">${esc(v.notes)}</textarea></label>${btns(f)}</form>`
+ :`<form id="fm"><h2>Reminder before Shabbos or Yom Tov</h2><label class="f"><span>Remind me before</span><select id="kd" name="kind">${[['both','Shabbos and Yom Tov'],['shabbos','Shabbos only'],['yomtov','Yom Tov only']].map(([a,b])=>`<option value="${a}" ${a===v.kind?'selected':''}>${b}</option>`).join('')}</select></label>
+ <div class="r2"><label class="f"><span>How long before</span><input id="am" name="amt" type="number" min="1" max="365" step="1" required value="${v.amt}"></label><label class="f"><span>Unit</span><select id="un" name="unit">${units(v.unit)}</select></label></div>
+ <div class="chips">${[[18,'minutes'],[30,'minutes'],[1,'hours'],[2,'hours'],[1,'days'],[2,'days']].map(([a,b])=>`<button type="button" data-act="pre" data-v="${a}" data-u="${b}">${a} ${a===1?b.slice(0,-1):b}</button>`).join('')}</div>
+ <label class="f"><span>Message</span><input id="ti" name="title" maxlength="80" dir="auto" value="${esc(v.title)}"></label><p class="soft" style="margin-top:10px">Counted back from candle lighting. When Yom Tov follows Shabbos directly, you get one reminder before they both begin.</p>${btns(f)}</form>`;
+ if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;note()}
+const btns=f=>`<div class="act">${f.isNew?'':'<button type="button" data-act="del">Delete</button>'}<button type="button" data-act="close">Cancel</button><button class="go">Save</button></div>`;
+const read=()=>{const f=$('fm'),d=Object.fromEntries(new FormData(f)),v={...form.v,...d,amt:Math.max(0,Math.round(+d.amt||0))};if(form.t==='item'){v.rem=!!d.rem;if(d.date)v.n=uniso(d.date);delete v.date}return v};
+function note(){if(form?.t!=='item')return;const v=read();$('hdate').innerHTML=H(hstr(v.n));$('adar').textContent=v.rep==='hyear'&&[12,13].includes(heb(v.n).m)?'In a leap year, a regular Adar date is shown in Adar II. For a yahrzeit, ask your rav which Adar to keep.':''}
+const nid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let downOut=false;const outside=e=>{const b=$('dlg').getBoundingClientRect();return e.target===$('dlg')&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)};
+$('dlg').addEventListener('pointerdown',e=>{downOut=outside(e)});$('dlg').addEventListener('click',e=>{if(downOut&&outside(e))$('dlg').close()});
+$('dlg').addEventListener('input',()=>{if(!form)return;form.v=read();note()});$('dlg').addEventListener('close',()=>{if(!$('dlg').open)form=sheet=null});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();const v=read();undo=null;if(form.t==='item'){if(!v.title.trim())return;saveI(v);sel=v.n;if(sheet!=null)sheet=v.n}else{const i=S.rules.findIndex(r=>r.id===v.id);S.rules=i<0?[...S.rules,v]:S.rules.map(r=>r.id===v.id?v:r);saveS()}draw();back()});
+
+/* zip code lookup: the phone app carries the table in zips.js; the web page loads it when first used */
+let table=null;
+const loadZips=()=>table??=(nat||self.LUACH_WEB?new Promise((ok,no)=>{const x=document.createElement('script');x.src='zips.js';x.onload=()=>{const m=new Map(self.LUACH_ZIPS.split('\n').map(l=>[l.slice(0,5),l]));ok(z=>{const l=m.get(z);if(!l)return null;const[,city,st,county,lat,lon]=l.split('|');return{city,st,county,lat:+lat,lon:+lon}})};x.onerror=no;document.head.append(x)})
+ :import('https://cdn.jsdelivr.net/npm/zipcodes-us@1.0.3/+esm').then(m=>{const f=m.find||m.default?.find||m.default?.default?.find;if(!f)throw 0;return z=>{const a=f.call(m.default,z);return a&&a.isValid?{city:a.city,st:a.stateCode,county:a.county,lat:+a.latitude,lon:+a.longitude}:null}})).catch(e=>{table=null;throw e});
+async function useZip(id){const el=$(id),z=el.value.trim().slice(0,5),out=m=>{const p=$(id+'m');if(p)p.textContent=m};
+ if(!/^\d{5}(-?\d{4})?$/.test(el.value.trim()))return out('Enter a 5-digit US zip code.');out('Looking it up…');
+ let a;try{a=(await loadZips())(z)}catch{return out('The zip code list did not load. Check your internet connection and try again.')}
+ const tz=a&&zipTz(z,a.st,a.county);if(!a||!tz||!(a.lat||a.lon))return out(`${z} was not found. Check the number, or pick a city instead.`);
+ Object.assign(S,{name:`${a.city}, ${a.st} ${z}`,zip:z,lat:a.lat,lon:a.lon,tz});loc=false;if(tab!=='zmanim')sel=today();saveS();document.activeElement?.blur();draw();
+ out(`Showing ${S.name}, ${new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}.`)}
+const zipBox=id=>`<form class="zip" data-zip="${id}"><input id="${id}" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="Zip code" aria-label="US zip code" value="${esc(S.zip||'')}"><button class="go">Use zip</button></form><p class="soft" id="${id}m" role="status" style="margin:6px 0 10px"></p>`;
+document.addEventListener('input',e=>{const u=e.target.dataset;if(u?.f==='msg'){S[u.au]={...S[u.au],msg:e.target.value.replace(/\s+/g,' ').trim()};clearTimeout(mt);mt=setTimeout(saveS,600)}});let mt;
+const askOmer=()=>{const t=today(),h=heb(t);if(omer(t)<2||holy(t)||S.omAsk===h.y||$('alert').innerHTML||form||$('dlg').open)return;
+ const b=(a,l)=>`<button data-act="${a}">${l}</button>`;say(S.om.on?`<b>Sefirah reminders are on</b><br><span style="font-size:14px">${lead({...S.om}).replace('before','after')} shkiah, every night. Keep them on?</span>`:`<b>Turn on Sefirah reminders?</b><br><span style="font-size:14px">You will be reminded to count every night after shkiah.</span>`,`<div style="display:grid;gap:6px">${S.om.on?b('omy','Keep on')+b('omn','Turn off'):b('omy','Turn on')+b('omn','No thanks')}</div>`)};
+document.addEventListener('submit',e=>{const f=e.target.dataset?.zip;if(f){e.preventDefault();useZip(f)}});
+
+/* messages and in-page alarm */
+let undo=null,ac=null;
+const say=(h,b)=>{$('alert').innerHTML=`<div class="wrap row"><div>${h}</div>${b||'<button data-act="ok">OK</button>'}</div>`;$('alert').scrollIntoView({block:'nearest'})};
+addEventListener('pointerdown',()=>{try{ac??=new(self.AudioContext||self.webkitAudioContext)();ac.resume()}catch{}},{passive:true});
+const ring=()=>{if(!ac)return;for(let i=0;i<6;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.45;o.frequency.value=i%2?660:880;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.42)}};
+let last=Math.max(store.seen||Date.now(),Date.now()-DAY/2),mk='';
+function tick(){const now=Date.now(),t=today(),hz=holy(t)||holy(t-1),z=zmanim(t,S);const inH=S.quiet&&z&&((holy(t)&&now<(holy(t+1)?Infinity:z.end))||(holy(t+1)&&now>=z.candle));
+ if(!inH){const a=now>last?alerts(last,now):[];last=store.seen=now;if(a.length){say(a.map(x=>`<b>${esc(x.title)}</b><br><span style="font-size:14px">${esc(x.sub)}</span>`).join('<br>'));if(!nat)ring()}local()}
+ askOmer();const k=t+'|'+Math.floor(now/MIN);if(k!==mk){const nd=mk&&!mk.startsWith(t+'|');mk=k;head();if(nd&&sel===t-1)sel=t;const typing=/INPUT|SELECT/.test(document.activeElement?.tagName);if(!form&&(tab==='zmanim'||tab==='cal'&&S.view==='day'&&sel===t)&&!typing||nd&&!form&&tab!=='set')draw()}}
+
+const step=d=>{if(tab==='cal'&&S.view==='month'){if(S.mode==='he'){const h=heb(sel),a=h2n(h.y,h.m,1),t=d>0?a+mlen(h.y,h.m):a-1,x=heb(t);sel=h2n(x.y,x.m,Math.min(h.d,mlen(x.y,x.m)))}else{const g=ymd(sel),l=ymd(dn(g[0],g[1]+d+1,0))[2];sel=dn(g[0],g[1]+d,Math.min(g[2],l))}}else sel+=d*(tab==='cal'&&S.view==='week'?7:1)};
+/* month view: slide up or down for the month, side to side for the year */
+const year=d=>{if(S.mode==='he'){const h=heb(sel),y=h.y+d,m=h.m===13&&!leap(y)?12:h.m===12&&!leap(h.y)&&leap(y)?13:h.m;sel=h2n(y,m,Math.min(h.d,mlen(y,m)))}else{const g=ymd(sel);sel=dn(g[0]+d,g[1],Math.min(g[2],ymd(dn(g[0]+d,g[1]+1,0))[2]))}};
+/* the month follows the finger, with the next and previous ones attached on either side */
+const still=matchMedia('(prefers-reduced-motion:reduce)'),canSlide=()=>tab==='cal'&&document.body.classList.contains('mon')&&getComputedStyle($('main')).touchAction==='none';
+const near=(up,d)=>{const old=sel;up?step(d):year(d);const n=sel;sel=old;return n};
+let from=null,slid=0,sl=null,clicks=0;
+const AR={u:'M12 20V4M5 11l7-7 7 7',d:'M12 4v16M5 13l7 7 7-7',l:'M20 12H4M11 5l-7 7 7 7',r:'M4 12h16M13 5l7 7-7 7'},arrow=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${AR[k]}"/></svg>`;
+const label=(n,up)=>{const he=S.mode==='he',h=heb(n),mo=he?H(mh(h.y,h.m)):gf(n,{month:'long'}),yr=he?H(gem(h.y)):ymd(n)[0];return up?`<span>${he?H(`${mh(h.y,h.m)} ${gem(h.y)}`):`${mo} ${yr}`}</span>`:`<b>${yr}</b><span>${mo}</span>`};
+/* each row's arrow points toward its own month: the one on that side of the sign */
+function sign(up,d,n){const e=document.createElement('div'),here=`<div>${arrow(up?(d>0?'u':'d'):(d>0?'l':'r'))}<i>You're in</i>${label(sel,up)}</div>`,to=`<div class="to">${arrow(up?(d>0?'d':'u'):(d>0?'r':'l'))}<i>Going to</i>${label(n,up)}</div>`;e.className=`sign ${up?'v':'h'} ${d>0?'a':'b'}`;e.innerHTML=up&&d<0?to+here:here+to;return e}
+/* the four neighbouring months are built and measured while nothing is moving, so a slide starts at once */
+let ready={},rt=0;
+const makePane=(up,d)=>{const k=(up?'m':'y')+d;if(ready[k])return ready[k];const box=document.querySelector('.cal'),n=near(up,d),e=document.createElement('div');e.className='pane';e.innerHTML=monthGrid(n);e.inert=true;e.style.visibility='hidden';box.append(e);fit(e.querySelectorAll('.ev'));e.remove();e.style.visibility='';return ready[k]={n,e}};
+const prepare=(wait=140)=>{clearTimeout(rt);rt=setTimeout(()=>{if(from||sl||!canSlide())return;for(const[u,d]of[[true,1],[true,-1],[false,1],[false,-1]])if(!ready[(u?'m':'y')+d]){makePane(u,d);return prepare(16)}},wait)};
+function startSlide(up){const box=document.querySelector('.cal'),cur=box?.querySelector('.grid');if(!cur)return null;const size=up?box.clientHeight+92:box.clientWidth+132,panes={},track=document.createElement('div');track.className='track';
+ makePane(up,1);makePane(up,-1);cur.replaceWith(track);track.append(cur);
+ for(const d of[1,-1]){const{n,e}=makePane(up,d);e.style.transform=up?`translateY(${d*size}px)`:`translateX(${d*size}px)`;panes[d]={n,e};track.append(sign(up,d,n),e)}
+ box.classList.add('mv');sl={up,box,cur,size,panes,track,at:0,head:0};return sl}
+function place(v,ms=0){const s=sl;s.at=v;s.track.style.transition=ms?`transform ${ms}ms cubic-bezier(.25,.75,.3,1)`:'none';s.track.style.transform=s.up?`translate3d(0,${v}px,0)`:`translate3d(${v}px,0,0)`;
+ /* the title at the top changes once the new month has the larger share of the screen */
+ const h=ms?s.go||0:Math.abs(v)>s.size/2?(v<0?1:-1):0;if(h!==s.head){s.head=h;document.querySelector('.nav h2').innerHTML=monthName(h?s.panes[h].n:sel)}}
+/* let go: d is 1 (next), -1 (previous) or 0 (spring back); speed is the finger's, in px per ms */
+function settle(d,speed=0){const s=sl;if(!s)return;const left=Math.abs(-d*s.size-s.at),ms=still.matches?0:Math.round(Math.max(d?300:200,Math.min(480,speed?2.2*left/Math.max(speed,1):480)));s.go=d;void s.track.offsetWidth;place(-d*s.size,ms);
+ s.done=()=>{clearTimeout(s.tm);if(sl!==s)return;sl=null;let g=s.cur;if(d){sel=s.panes[d].n;g=s.panes[d].e.firstElementChild}s.track.replaceWith(g);s.box.classList.remove('mv');if(d)ready={};prepare()};s.tm=setTimeout(s.done,ms+20)}
+$('main').addEventListener('pointerdown',e=>{slid=0;if(sl?.done)sl.done();from=e.isPrimary&&!sl&&canSlide()?{t:e.target,x:e.clientX,y:e.clientY,id:e.pointerId,log:[]}:null});
+addEventListener('pointermove',e=>{if(!from||e.pointerId!==from.id)return;const x=e.clientX-from.x,y=e.clientY-from.y;
+ if(!from.on){if(Math.max(Math.abs(x),Math.abs(y))<10)return;from.up=Math.abs(y)>Math.abs(x);from.on=startSlide(from.up);if(!from.on){from=null;return}from.o=from.up?y:x}
+ if(sl!==from.on){from=null;return}const v=(from.up?y:x)-from.o;from.log.push([performance.now(),v]);if(from.log.length>6)from.log.shift();from.v=v;from.raf??=requestAnimationFrame(()=>{if(from){from.raf=null;if(sl&&sl===from.on&&!sl.done)place(Math.max(-sl.size,Math.min(sl.size,from.v)))}})});
+const letGo=e=>{if(!from||e.pointerId!==from.id)return;const f=from;from=null;
+ /* a browser can swallow the first tap after a slide: if no click follows, make it */
+ if(!f.on&&e.type==='pointerup'&&e.pointerType==='touch'){const c=f.t.closest('.c'),n=clicks;if(c)setTimeout(()=>{if(clicks===n&&c.isConnected&&!$('dlg').open)c.click()},90)}
+ if(!f.on||sl!==f.on)return;slid=Date.now();const L=f.log,a=L[0],b=L[L.length-1],v=e.type==='pointerup'?(f.up?e.clientY-f.y:e.clientX-f.x)-f.o:f.v||0,sp=b&&performance.now()-b[0]<90&&b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0;place(Math.max(-sl.size,Math.min(sl.size,v)));
+ const go=e.type==='pointerup'&&(Math.abs(v)>sl.size*.22||Math.abs(sp)>.35&&Math.abs(v)>24&&sp*v>0);settle(go?(v<0?1:-1):0,Math.abs(sp))};
+addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
+document.addEventListener('click',e=>{clicks++;if(Date.now()-slid<350&&$('main').contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const v=b.dataset.v;
+ switch(b.dataset.act){
+ case'tab':tab=v;if(v==='zmanim')sel=today();break;
+ case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
+ case'goto':return openGoto();
+ case'gotoGo':{const r=parseWhen($('gQ').value);if(r.err){$('gmsg').textContent=r.err;return}sel=r.n;jump=sel;$('dlg').close();break}
+ case'gotoEn':{const s=$("gEn").value;if(!s){$('gmsg').textContent='Pick an English date first.';return}sel=uniso(s);jump=sel;$('dlg').close();break}
+ case'gotoHe':{const y=+$("gHy").value,m=+$("gHm").value,d=+$("gHd").value;
+  if(!(Number.isInteger(y)&&y>=5000&&y<=6100)){$('gmsg').textContent='Enter a Hebrew year from 5000 to 6100.';return}
+  if(!order(y).includes(m)){$('gmsg').textContent=`${ME[m]} is not in Hebrew year ${y}. Pick another month.`;return}
+  if(d>mlen(y,m)){$('gmsg').textContent=`${ME[m]} has ${mlen(y,m)} days in that year.`;return}
+  sel=h2n(y,m,d);jump=sel;$('dlg').close();break}
+ case'loc':loc=!loc;break;case'mv':jump=null;if(canSlide()){if(sl?.done)sl.done();if(startSlide(true)){settle(+v);return}}step(+v);break;case'now':sel=today();jump=null;break;case'pick':sel=+v;jump=null;draw();return openSheet(sel);case'open':sel=+v;S.view='day';saveS();$('dlg').close();break;case'zday':sel=+v;tab='zmanim';$('dlg').close();break;
+ case'add':return show({t:'item',isNew:true,v:{id:nid(),title:'',n:+v,time:b.dataset.h||'',rep:'',rem:true,amt:30,unit:'minutes',notes:'',done:[]}});
+ case'edit':return show({t:'item',v:{...items.find(i=>i.id===v)}});
+ case'rule':return show(v?{t:'rule',v:{...S.rules.find(r=>r.id===v)}}:{t:'rule',isNew:true,v:{id:nid(),kind:'both',amt:1,unit:'hours',title:'Get ready',on:true}});
+ case'pre':$('am').value=v;$('un').value=b.dataset.u;form.v=read();return;
+ case'ron':S.rules=S.rules.map(r=>r.id===v?{...r,on:b.checked}:r);saveS();break;
+ case'done':{const i={...items.find(x=>x.id===v)},n=+b.dataset.n;i.done=(i.done||[]).includes(n)?i.done.filter(x=>x!==n):[...(i.done||[]),n].slice(-400);saveI(i);break}
+ case'del':{const f=form;if(f.t==='item'){const i=items.find(x=>x.id===f.v.id);delI(i.id);undo=()=>saveI(i)}else{const r=S.rules;S.rules=r.filter(x=>x.id!==f.v.id);saveS();undo=()=>{S.rules=r;saveS()}}$('dlg').close();draw();say('Deleted.','<button data-act="undo">Undo</button>');return}
+ case'undo':undo?.();undo=null;was=1e9;setTimeout(()=>{was=stale().length});$('alert').innerHTML='';break;case'ok':undo=null;$('alert').innerHTML='';return;case'close':return back();case'shut':return $('dlg').close();
+ case'bell':{const[k,op]=ZB[v],o=S.zr[k],on=!(o.on&&(!op||o.op===op));S.zr={...S.zr,[k]:{...o,on,...(op?{op}:{})}};saveS();break}case'minyan':return goMinyan();case'mpick':mPick=v;for(const q of document.querySelectorAll('.mq'))q.disabled=true;b.lastElementChild.textContent='Opening…';return mOpen();case'print':return openPrint(v);case'doprint':return doPrint();
+ case'omy':case'omn':S.om={...S.om,on:b.dataset.act==='omy'};S.omAsk=heb(today()).y;$('alert').innerHTML='';saveS();break;
+ case'gone':store.sent=store.sent.filter(i=>i.id!==v);was=stale().length;local();break;
+ case'calall':store.sent=[];/* then add everything */
+ case'cal':{const x=unsent();if(!x.length)break;const data=ics(x.map(i=>i.a)),name='Luach reminders.ics',done=()=>{store.sent=[...(store.sent||[]),...x.map(i=>({id:i.id,t:i.a.t,title:i.a.title,rep:i.rep}))].slice(-1500);was=stale().length;local();draw()};
+  if(navigator.standalone){const f=new File([data],name,{type:'text/calendar'});if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});done()}catch(e){if(e.name!=='AbortError')say('The calendar did not open. Please try again.');draw()}return}}
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));l.download=name;document.body.append(l);l.click();l.remove();done();return}
+ case'ics':{const data=ics();try{if(dl)await dl.save({filename:'shabbos-and-planner-reminders.ics',data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download='shabbos-and-planner-reminders.ics';a.click()}say('Saved. Open the file to add the reminders to your calendar.')}catch{say('The file was not saved. Please try again.')}return}
+ case'geo':$('msg').textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{delete S.zip;Object.assign(S,{name:'My location',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),tz:dtz});saveS();draw()},()=>{$('msg').textContent='Your phone did not share its location. Pick a city instead.'});return}
+ draw();if(['view','now','open','mv','tab','zday'].includes(b.dataset.act))scrollTo(0,0)});
+document.addEventListener('change',e=>{if(e.target.id==='pw')return pshow();const y=e.target.dataset?.zr;if(y){const f=$('za'+y),o=$('zo'+y),id=e.target.id;S.zr={...S.zr,[y]:{...S.zr[y],on:$('zr'+y).checked,...(f?{amt:+f.value}:{}),...(o?{op:o.value}:{})}};saveS();draw();$(id)?.focus({preventScroll:true});return}const u=e.target.dataset?.au;if(u){S[u]={on:$(u+'on').checked,amt:Math.min(365,Math.max(1,Math.round(+$(u+'amt').value||1))),unit:$(u+'unit').value,...($(u+'msg')?{msg:$(u+'msg').value.replace(/\s+/g,' ').trim()}:{})};saveS();$(u+'nx').textContent=nextUp(u);return}const k=e.target.dataset?.ch;if(!k)return;const v=e.target.value;
+ if(k==='city'){if(v==='z')return;loc=false;delete S.zip;if(v==='x')S.name='My place';else Object.assign(S,CITY[v]);sel=today()}
+ else if(k==='h24'||k==='quiet')S[k]=e.target.checked;
+ else if(k==='lat'||k==='lon'){const x=parseFloat(v),m=k==='lat'?66:180;if(!(Math.abs(x)<=m)||v.trim()===''){$('msg').textContent=k==='lat'?'Latitude must be a number from -66 to 66.':'Longitude must be a number from -180 to 180.';return}S[k]=x}
+ else S[k]=k==='cl'?+v:k==='name'?v.trim()||'My place':v;saveS();draw()});
+
+if(navigator.standalone)document.documentElement.classList.add('app');
+try{history.scrollRestoration='manual'}catch{}
+const boot=d=>{if(d?.tab){tab=d.tab;sel=d.sel}else S.view='month';draw();scrollTo(0,0);if(d?.sheet!=null)openSheet(d.sheet);if(d?.form)show(d.form);tick();setInterval(tick,15e3);sync();was=stale().length};
+const hot=self.claude?.hot;hot?.snapshot(()=>({tab,sel,form,sheet}));hot?.ready?hot.ready(boot):boot(hot?.data);
+/* every opening starts at the top of this month, even when the app was only in the background.
+   It is set on leaving, so the old page never flashes, and again on return, for a new day. A form being filled in is kept. */
+const home=()=>{if(form)return;if($('dlg').open)$('dlg').close();sheet=null;from=null;tab='cal';loc=false;sel=today();if(S.view!=='month'){S.view='month';saveS()}draw();scrollTo(0,0)};
+self.luachHome=home;
+document.addEventListener('visibilitychange',()=>{home();if(!document.hidden)tick()});
+addEventListener('pageshow',e=>{if(e.persisted)home()});
+/* saved copy that follows you between devices, when signed in */
+(async()=>{const c=self.claude;if(!c?.use)return;c.use('downloads').then(d=>{dl=d;if(d&&tab==='plan'&&!form)draw()}).catch(()=>{});
+ try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!u)return;const id=await u.id();if(!id)return;col=db.collection('data/users/'+id);
+  col.onSnapshot(s=>{if(s.metadata?.fromCache)return;const it=[];for(const d of s.docs){if(d.id==='settings'){if(!store.dirty.includes('settings'))S={...norm(d.data()),view:S.view}}else if(!store.del.includes(d.id)&&!store.dirty.includes(d.id))it.push({...d.data(),id:d.id})}
+   items=[...it,...items.filter(i=>store.dirty.includes(i.id))];local();push();const a=document.activeElement;if(!form&&!(tab!=='cal'&&a&&/INPUT|SELECT/.test(a.tagName)))draw()},()=>{})}catch{}})();
+}
+</script>
+</body>
+</html>
