@@ -113,7 +113,7 @@ body.mon{height:100vh;height:100dvh;padding:0 0 55px;display:flex;flex-direction
 .mon nav button{min-height:54px}
 .mon header{padding-block:6px}.mon #hd{font-size:26px}.mon #gd{font-size:15px;line-height:1.25}.mon #par{font-size:19px}.mon #next{min-height:30px;font-size:15px;padding:0 10px}.mon #next br,.mon #next .pl{display:none}.mon #next b{font-size:16px}
 .mon main{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 6px 5px;width:100%}
-.gd{flex:none;white-space:nowrap}.mon .gd{flex:1 0 100%;min-height:34px;margin:0}.c.jump{border:2px solid var(--red)}
+.gd{flex:none;white-space:nowrap}.mon .bar .gd{flex:1 0 100%;min-height:34px;margin:0;background:var(--wine);border-color:var(--wine);color:#fff;font-weight:500}.c.jump{border:2px solid var(--red)}
 .mon .bar{margin-bottom:5px;flex-wrap:wrap}.mon .bar button,.mon .nav button{min-height:38px;background:var(--bg)}.mon .bar button[aria-pressed=true]{background:var(--wine)}.mon .bar .seg{flex-basis:0}
 .mon .nav{margin-bottom:2px}.mon .nav h2{font-size:19px;line-height:1.1}.mon .nav .soft{font-size:14px}
 .mon .cal{flex:1;min-height:0;display:block}.mon .cal>.soft{display:none}
@@ -505,18 +505,47 @@ function monthGrid(m){const he=S.mode==='he',[a,b]=monthEnds(m);let c='';for(let
  return`<div class="grid${(b+6-dow(b)-(a-dow(a))+1)/7>5?' six':''}" dir="${he?'rtl':'ltr'}">${(he?WH:WE).map(w=>`<i class="${he?'he':''}">${w}</i>`).join('')}${c}</div>`}
 /* Go to date: the day jumped to is marked with "jump" until another day or month is chosen */
 let jump=null;
+const GM=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HA={1:['nisan','nissan'],2:['iyar','iyyar'],3:['sivan'],4:['tammuz','tamuz'],5:['av'],6:['elul'],7:['tishrei','tishri'],8:['cheshvan','heshvan','marcheshvan'],9:['kislev'],10:['teves','tevet'],11:['shevat','shvat'],12:['adar']};
+/* Reads a typed date: 2027-07-04, 7/4/2027, "4 July 2027", "July 4", "15 Nisan 5787", "Adar II 15 5787" */
+function parseWhen(raw){
+ const s=raw.trim();if(!s)return{err:'Type a date first.'};
+ let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);if(m)return gDate(+m[1],+m[2],+m[3]);
+ m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})$/);if(m)return gDate(+m[3].length===2?2000+ +m[3]:+m[3],+m[1],+m[2]);
+ const low=s.toLowerCase(),toks=low.split(/[^a-z]+/).filter(Boolean),nums=(s.match(/\d+/g)||[]).map(Number);
+ const yr=nums.find(x=>x>=1000),dy=nums.find(x=>x>=1&&x<=31&&x!==yr);
+ const gi=toks.map(t=>t.length>=3?GM.findIndex(g=>g.toLowerCase().startsWith(t)):-1).find(i=>i>=0);
+ const heAdar=/אדר\s*ב/.test(s)||/adar\s*(ii|2|bet|beit|b)\b/.test(low);
+ let hm=null;
+ if(heAdar)hm=13;
+ else for(const[k,v]of Object.entries(HA))if(toks.some(t=>v.includes(t))){hm=+k;break}
+ if(!hm)for(let k=13;k>=1;k--)if(MH[k]&&s.includes(MH[k].replace(/׳/g,'')))if(!(k===12&&s.includes(MH[13].replace(/׳/g,''))))hm=k,k=0;
+ const cur=heb(sel),curG=ymd(sel);
+ if(gi!==undefined&&gi>=0&&!hm){const d=dy??(nums.length?nums[0]:null);if(!d)return{err:'Add the day, like "July 4 2027".'};return gDate(yr??curG[0],gi+1,d)}
+ if(hm){if(!dy)return{err:'Add the day, like "15 Nisan 5787".'};const y=yr??cur.y;
+  if(!(y>=5000&&y<=6100))return{err:'Type the Hebrew year in digits, like 5787.'};
+  if(!order(y).includes(hm))return{err:`${ME[hm]} is not in Hebrew year ${y}.`};
+  if(dy>mlen(y,hm))return{err:`${ME[hm]} ${y} has ${mlen(y,hm)} days.`};
+  return{n:h2n(y,hm,dy)}}
+ return{err:'Not sure which date that is. Try "4 July 2027", "7/4/2027", or "15 Nisan 5787".'};
+}
+function gDate(y,m,d){if(!(m>=1&&m<=12))return{err:'The month must be from 1 to 12.'};if(!(y>=1900&&y<=2200))return{err:'Type a year from 1900 to 2200.'};
+ if(!(d>=1&&d<=new Date(Date.UTC(y,m,0)).getUTCDate()))return{err:'That day is not in that month.'};return{n:dn(y,m,d)}}
 function openGoto(){const h=heb(sel),mo=[...Array(13)].map((_,i)=>i+1).map(m=>`<option value="${m}"${m===h.m?' selected':''}>${ME[m]} (${MH[m]})</option>`).join(''),dd=[...Array(30)].map((_,i)=>`<option value="${i+1}"${i+1===h.d?' selected':''}>${i+1}</option>`).join('');
  form=null;sheet=null;
  $('dlg').innerHTML=`<h2>Go to date</h2>
+ <label class="f"><span>Type a date</span><input id="gQ" type="search" autocomplete="off" enterkeyhint="go" placeholder="4 July 2027, 7/4/2027, 15 Nisan 5787" onkeydown="if(event.key==='Enter'){event.preventDefault();this.closest('dialog').querySelector('[data-act=gotoGo]').click()}"></label>
+ <div class="act"><button class="go" data-act="gotoGo">Go</button></div>
+ <h2 style="margin-top:22px">Or pick a date</h2>
  <label class="f"><span>English date</span><input id="gEn" type="date" value="${iso(sel)}"></label>
  <div class="act"><button class="go" data-act="gotoEn">Go to English date</button></div>
- <h2 style="margin-top:22px">Hebrew date</h2>
+ <label class="f" style="margin-top:14px"><span>Hebrew date</span></label>
  <div class="r2"><label class="f"><span>Day</span><select id="gHd">${dd}</select></label><label class="f"><span>Month</span><select id="gHm">${mo}</select></label></div>
  <label class="f"><span>Year</span><input id="gHy" type="number" inputmode="numeric" min="5000" max="6100" value="${h.y}"></label>
  <div class="act"><button class="go" data-act="gotoHe">Go to Hebrew date</button></div>
- <p class="soft" id="gmsg" role="alert" style="margin-top:12px"></p>`;if(!$('dlg').open)$('dlg').showModal()}
+ <p class="soft" id="gmsg" role="alert" style="margin-top:12px"></p>`;if(!$('dlg').open)$('dlg').showModal();setTimeout(()=>$('gQ')?.focus({preventScroll:true}),50)}
 function calV(){const he=S.mode==='he',h=heb(sel),g=ymd(sel);
- const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}<button class="gd" data-act="goto">Go to date</button></div>`;
+ const bar=`<div class="bar">${seg('view',S.view,[['month','Month'],['week','Week'],['day','Day']],'View')}${seg('mode',S.mode,[['en','English'],['he','<span class="he">עברית</span>']],'Calendar type')}<button class="gd go" data-act="goto">Go to date</button></div>`;
  const other=(a,b)=>{if(he){const x=ymd(a),y=ymd(b);return x[1]===y[1]?gf(a,{month:'long',year:'numeric'}):`${gf(a,{month:'short'})} – ${gf(b,{month:'short',year:'numeric'})}`}const x=heb(a),y=heb(b);return H(x.m===y.m?`${mh(x.y,x.m)} ${gem(x.y)}`:`${mh(x.y,x.m)} – ${mh(y.y,y.m)} ${gem(y.y)}`)};
  if(S.view==='month')return bar+nav(monthName(sel),'month')+`<div class="cal two">${monthGrid(sel)}<p class="soft">Tap a day to open its planner.</p></div>`;
  if(S.view==='week'){const a=sel-dow(sel),b=a+6,p=parsha(b);let c='';for(let n=a;n<=b;n++){const hh=heb(n),gg=ymd(n),sp=special(n,S);
@@ -729,6 +758,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'tab':tab=v;if(v==='zmanim')sel=today();break;
  case'view':S.view=v;saveS();break;case'mode':S.mode=v;saveS();break;case'zl':S.zl=v;saveS();break;
  case'goto':return openGoto();
+ case'gotoGo':{const r=parseWhen($('gQ').value);if(r.err){$('gmsg').textContent=r.err;return}sel=r.n;jump=sel;$('dlg').close();break}
  case'gotoEn':{const s=$("gEn").value;if(!s){$('gmsg').textContent='Pick an English date first.';return}sel=uniso(s);jump=sel;$('dlg').close();break}
  case'gotoHe':{const y=+$("gHy").value,m=+$("gHm").value,d=+$("gHd").value;
   if(!(Number.isInteger(y)&&y>=5000&&y<=6100)){$('gmsg').textContent='Enter a Hebrew year from 5000 to 6100.';return}
